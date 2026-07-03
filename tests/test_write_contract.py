@@ -92,6 +92,39 @@ def test_policy_every_run_has_run_log_row_terminal(policy_demo, conn):
     _assert_runs_terminal(conn, _wfids(policy_demo))
 
 
+def _assert_workflow_package_bound(conn, result):
+    wfids = _wfids(result)
+    package_id = result["workflow_package_version_id"]
+    rows = conn.execute(
+        """
+        SELECT count(*),
+               count(*) FILTER (WHERE workflow_package_version_id = %s)
+        FROM cp.run_log
+        WHERE workflow_run_id = ANY(%s)
+        """,
+        (package_id, wfids),
+    ).fetchone()
+    assert rows[0] > 0
+    assert rows[0] == rows[1]
+    package = conn.execute(
+        """
+        SELECT canonical_package
+        FROM cp.workflow_package_version
+        WHERE workflow_package_version_id = %s
+        """,
+        (package_id,),
+    ).fetchone()[0]
+    assert package["transformation_yamls"]
+
+
+def test_customer_runs_are_bound_to_workflow_contract(customer_demo, conn):
+    _assert_workflow_package_bound(conn, customer_demo)
+
+
+def test_policy_runs_are_bound_to_workflow_contract(policy_demo, conn):
+    _assert_workflow_package_bound(conn, policy_demo)
+
+
 # --------------------------------------------------------------------------- #
 # Invariant 2 — every run has >=1 run_stage_log row.
 # --------------------------------------------------------------------------- #

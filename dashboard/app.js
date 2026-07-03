@@ -7,30 +7,128 @@
   const Controls = ReactFlowLib.Controls || (() => null);
   const MiniMap = ReactFlowLib.MiniMap || (() => null);
   const hasReactFlow = !!Flow && (typeof Flow === "function" || typeof Flow === "object");
+  const LIVE_DATA_FILE = "__live__";
 
   const TABS = [
     ["workflows", "Workflows"],
-    ["metadata", "Metadata Map"],
-    ["control", "Control Links"],
-    ["flow", "Run Flow"],
-    ["diagram", "Workflow Diagram"],
     ["process", "Process Model"],
-    ["airflow", "Airflow DAG"],
-    ["developer", "Developer Model"],
     ["rows", "Target Rows"],
+    ["artifacts", "Artifacts"],
+    ["ontology", "Ontology"],
     ["templates", "Templates"],
     ["docs", "Documentation"],
+    ["advanced", "Advanced"],
   ];
 
   // Known dashboard snapshots. Default stays the customer-demo file so the
   // existing demo view is unchanged. Use ?data=<file> or the header dropdown
   // to load another snapshot without hand-editing this file.
   const KNOWN_DATA_FILES = [
-    ["demo-workflow.json", "Customer / Transaction demo"],
-    ["policy-claims-workflow.json", "Insurance Policy / Claims"],
-    ["policy-claims-dlq-workflow.json", "Insurance DLQ / quarantine + replay"],
+    [LIVE_DATA_FILE, "Live Postgres"],
+    ["demo-workflow.json", "Snapshot: Customer / Transaction demo"],
+    ["policy-claims-workflow.json", "Snapshot: Insurance Policy / Claims"],
+    ["policy-claims-dlq-workflow.json", "Snapshot: Insurance DLQ / quarantine + replay"],
   ];
-  const DEFAULT_DATA_FILE = KNOWN_DATA_FILES[0][0];
+  const DEFAULT_DATA_FILE = LIVE_DATA_FILE;
+
+  const WORKFLOW_PATTERNS = [
+    {
+      id: "true-merge",
+      title: "True incremental merge",
+      harness: "harness.true_merge_workflow",
+      proof: "File B consumes only File B; target visibility makes the later M102 active while retaining the superseded row.",
+      audit: "Inspect row history for ods.incremental_order_merge and the direct raw-file trace for the active M102 row.",
+      tags: ["merge", "row history", "business key"],
+    },
+    {
+      id: "silver-merge",
+      title: "Silver-backed business-date merge",
+      harness: "harness.silver_merge_workflow",
+      proof: "Silver remains append-only while ods.business_date_order_merge is rebuilt as a business-date slice.",
+      audit: "Current target rows carry source_silver_output_link_id and the output graph names every silver input.",
+      tags: ["silver", "slice visibility", "high volume"],
+    },
+    {
+      id: "failed-publish",
+      title: "Failed publish after silver",
+      harness: "harness.silver_merge_workflow",
+      proof: "A new silver output can exist without changing the active target when publish is not activated.",
+      audit: "Compare the silver output trace with active ods.target_visibility for the previous successful target.",
+      tags: ["restart", "visibility", "failure"],
+    },
+    {
+      id: "rerun",
+      title: "Business-date rerun",
+      harness: "harness.silver_merge_workflow",
+      proof: "A rerun deletes and rebuilds the target slice, then supersedes the old target output.",
+      audit: "Visibility stays immutable: old output is N, new output is Y for the same business date.",
+      tags: ["rerun", "delete rebuild", "visibility"],
+    },
+    {
+      id: "late-correction",
+      title: "Late correction",
+      harness: "harness.silver_merge_workflow",
+      proof: "File C corrects M102; detail and aggregate outputs rebuild from corrected current state.",
+      audit: "The current M102 row traces to File C while aggregate lineage still names all contributing raw files.",
+      tags: ["correction", "aggregate", "lineage"],
+    },
+    {
+      id: "tombstone",
+      title: "Tombstone / delete",
+      harness: "harness.silver_merge_workflow",
+      proof: "File D removes M103 from the current target and reduces the aggregate.",
+      audit: "The delete event remains visible in silver and in the aggregate raw-file trace.",
+      tags: ["delete", "tombstone", "aggregate"],
+    },
+    {
+      id: "enrichment",
+      title: "Multi-source enrichment",
+      harness: "harness.silver_merge_workflow",
+      proof: "Orders are enriched from customer reference silver using two upstream outputs.",
+      audit: "Enriched rows carry source_order_output_link_id and source_reference_output_link_id.",
+      tags: ["fan-in", "reference data", "enrichment"],
+    },
+    {
+      id: "schema-evolution",
+      title: "Schema evolution",
+      harness: "harness.silver_merge_workflow",
+      proof: "Package version 2.0.0 adds currency while older runs keep their original package binding.",
+      audit: "Workflow package hashes prove the exact canonical JSON and OL JSON used by each run.",
+      tags: ["package", "schema", "versioning"],
+    },
+    {
+      id: "dlq-replay",
+      title: "DLQ and replay",
+      harness: "harness.silver_merge_workflow",
+      proof: "Invalid M201 is quarantined, replayed with corrected data, and resolved back to the replay output.",
+      audit: "cp.dlq stores resolved_by_run_id and resolved_by_output_link_id; replay output traces to the corrected file.",
+      tags: ["DLQ", "replay", "correction"],
+    },
+    {
+      id: "backfill",
+      title: "Multi-date backfill",
+      harness: "harness.silver_merge_workflow",
+      proof: "Separate business dates maintain independent active target visibility.",
+      audit: "Backfill for 2026-06-03 does not supersede the 2026-06-04 active slice.",
+      tags: ["backfill", "business date", "visibility"],
+    },
+    {
+      id: "compaction",
+      title: "Inactive target compaction",
+      harness: "harness.silver_merge_workflow",
+      proof: "Inactive target storage can be deleted while silver/source anchors remain retained.",
+      audit: "cp.target_compaction_audit records the compaction run, inactive output, rows deleted, and retained anchors.",
+      tags: ["storage", "compaction", "audit"],
+    },
+    {
+      id: "legacy-packages",
+      title: "Legacy package binding",
+      harness: "legacy sales / insurance harnesses",
+      proof: "Older demo workflows are bound to explicit legacy package versions.",
+      audit: "Every cp.run_log row has workflow_package_version_id and global package diagnostics are clean.",
+      tags: ["legacy", "package", "presentation"],
+    },
+  ];
 
   function initialDataFile() {
     try {
@@ -41,7 +139,7 @@
         if (safe) return safe;
       }
     } catch (err) {
-      // window/URLSearchParams unavailable (non-browser) — fall through.
+      // window/URLSearchParams unavailable (non-browser) â€” fall through.
     }
     return DEFAULT_DATA_FILE;
   }
@@ -1184,7 +1282,7 @@ control.activate_target_slice(...)`,
       topic: "Dashboard data without UI",
       question: "How do I get the same information if I cannot use the dashboard?",
       answer: [
-        "Everything the dashboard shows comes from control tables, stamped target rows, and the generated snapshot JSON. You do not need the UI to audit a workflow.",
+        "Everything the dashboard shows comes from control tables, stamped target rows, and the live dashboard projection. You do not need the UI to audit a workflow.",
         "Start with workflow_run_id. From there you can list the run_log tasks, stage rows, output links, input edges, target rows, active visibility rows, Airflow identity, and raw-file traces.",
         "Use cp.output_link and cp.input_edge for the developer-facing names. ods.target_visibility still stores the physical lineage_link_id column, which is the same identifier as output_link_id.",
         "For row-level investigation, pick the target row's _ods_output_link_id, then trace that output link back through cp.v_provenance or the packaged control/queries/trace_row.sql query.",
@@ -1815,8 +1913,8 @@ if sync_to_postgres:
     },
   ];
 
-  // Diagnostics reference. The dashboard renders from a static JSON snapshot,
-  // so it never calls these. They are the read-side support functions an
+  // Diagnostics reference. The dashboard renders from the live dashboard
+  // projection or an offline fixture. These are the read-side support functions an
   // operator would run directly against Postgres to reproduce what each tab
   // shows. Listed here as documentation only.
   const SUPPORT_FUNCTIONS = [
@@ -1856,14 +1954,29 @@ if sync_to_postgres:
   // listing them keeps the demonstration self-describing.
   const DOC_LINKS = [
     {
+      label: "API usage",
+      path: "docs/reference/api-usage.md",
+      note: "Current local HTTP endpoints for dashboard reads, evidence, artifacts, workflow packages, and write wrappers.",
+    },
+    {
+      label: "Control functions usage",
+      path: "docs/reference/control-functions-usage.md",
+      note: "Task-oriented SQL examples for workflow health, output trace, target-row trace, Airflow lookup, and diagnostics.",
+    },
+    {
       label: "Write contract",
       path: "docs/reference/control-plane-write-contract.md",
       note: "The minimum metadata every producing task must write: run, output link, input edges, target-row stamping, active slice.",
     },
     {
       label: "Operations runbook",
-      path: "docs/reference/control-plane-runbook.md",
+      path: "docs/reference/support-runbook.md",
       note: "Operational playbook: refeed, replay/resolve from the DLQ, and how to read the control tables when the dashboard is unavailable.",
+    },
+    {
+      label: "Production control contract",
+      path: "docs/reference/production-control-plane-contract.md",
+      note: "Presentation readiness rules for live Postgres rebuilds, workflow contracts, transformation YAML, artifacts, and auditor trace-back.",
     },
     {
       label: "Control-plane cookbook",
@@ -1886,15 +1999,21 @@ if sync_to_postgres:
     const [flowScope, setFlowScope] = React.useState("overview");
     const [jsonWorkflowId, setJsonWorkflowId] = React.useState("");
     const [olWorkflowId, setOlWorkflowId] = React.useState("");
+    const [advancedView, setAdvancedView] = React.useState("patterns");
     const [dataFile, setDataFile] = React.useState(initialDataFile());
 
     React.useEffect(() => {
       setData(null);
       setError(null);
-      fetch(`./data/${dataFile}`, { cache: "no-store" })
+      const dataUrl = dataFile === LIVE_DATA_FILE ? "./api/snapshot" : `./data/${dataFile}`;
+      fetch(dataUrl, { cache: "no-store" })
         .then((res) => {
-          if (!res.ok) throw new Error("snapshot not found");
+          if (!res.ok) throw new Error(dataFile === LIVE_DATA_FILE ? "live dashboard API unavailable" : "snapshot not found");
           return res.json();
+        })
+        .then((snapshot) => {
+          if (snapshot.error) throw new Error(snapshot.error);
+          return snapshot;
         })
         .then((snapshot) => {
           const firstExecution = snapshot.executions?.[0]?.workflow_run_id || "all";
@@ -1915,19 +2034,26 @@ if sync_to_postgres:
     }, [data, selectedExecutionId]);
 
     React.useEffect(() => {
-      if (data && tab === "airflow" && !snapshotHasAirflow(data)) {
-        setTab("workflows");
+      if (data && advancedView === "airflow" && !snapshotHasAirflow(data)) {
+        setAdvancedView("patterns");
       }
-    }, [data, tab]);
+    }, [data, advancedView]);
 
     if (error) {
       return e("main", { className: "content" },
         e("div", { className: "error" },
-          e("strong", null, "No dashboard snapshot found."),
+          e("strong", null, "Dashboard data source unavailable."),
+          e("div", { style: { marginTop: 8 } },
+            dataFile === LIVE_DATA_FILE
+              ? "Start the live dashboard server so the UI can query Postgres."
+              : "The selected snapshot file was not found."
+          ),
           e("div", { className: "mono", style: { marginTop: 8 } },
-            "python -m harness.customer_transaction_workflow --out dashboard/data/demo-workflow.json"),
+            dataFile === LIVE_DATA_FILE
+              ? "python -m dashboard.server"
+              : "python -m harness.customer_transaction_workflow --out dashboard/data/demo-workflow.json"),
           e("div", { className: "mono", style: { marginTop: 6 } },
-            "python -m http.server 8099 --directory dashboard")
+            "Postgres: localhost:5440 / ods_cp / ods")
         )
       );
     }
@@ -1946,12 +2072,29 @@ if sync_to_postgres:
       setFocusedLinkId(linkId);
       setSelectedExecutionId(link.workflow_run_id || data.runById[link.consumer_run_id]?.workflow_run_id || "all");
       setSelectedRunId(link.consumer_run_id);
-      setTab("control");
+      setAdvancedView("control");
+      setTab("advanced");
+    };
+
+    const openAdvanced = (view, workflowRunId = null) => {
+      if (workflowRunId) setSelectedExecutionId(workflowRunId);
+      setAdvancedView(view);
+      setTab("advanced");
     };
 
     return e("div", { className: "app" },
       e(Header, { data, tab, setTab, dataFile, setDataFile }),
       e("main", { className: "content" },
+        tab === "overview" && e(PresentationDashboard, {
+          data,
+          openWorkflow: (workflowRunId) => {
+            setSelectedExecutionId(workflowRunId);
+            openAdvanced("diagram", workflowRunId);
+          },
+          openRows: () => setTab("rows"),
+          openWorkflows: () => setTab("workflows"),
+          focusLink,
+        }),
         tab === "workflows" && e(WorkflowsTab, {
           data,
           selectedExecutionId,
@@ -1960,21 +2103,37 @@ if sync_to_postgres:
           olWorkflowId,
           setOlWorkflowId,
           openDetails: (workflowRunId) => {
+            openAdvanced("diagram", workflowRunId);
+          },
+          openFlow: (workflowRunId) => {
             setSelectedExecutionId(workflowRunId);
-            setTab("diagram");
+            setFlowScope("selected");
+            setTab("flow");
           },
           openProcess: (workflowRunId) => {
             setSelectedExecutionId(workflowRunId);
             setTab("process");
           },
           openAirflow: (workflowRunId) => {
-            setSelectedExecutionId(workflowRunId);
-            setTab("airflow");
+            openAdvanced("airflow", workflowRunId);
           },
           openDeveloper: (workflowRunId) => {
-            setSelectedExecutionId(workflowRunId);
-            setTab("developer");
+            openAdvanced("developer", workflowRunId);
           },
+        }),
+        tab === "patterns" && e(WorkflowPatternsTab, {
+          data,
+          openRows: (tableName, businessDate) => {
+            if (tableName) setSelectedTable(tableName);
+            if (businessDate) setSelectedDate(businessDate);
+            setTab("rows");
+          },
+          openPackages: () => openAdvanced("packages"),
+          openWorkflow: (workflowRunId) => {
+            setSelectedExecutionId(workflowRunId);
+            setTab("process");
+          },
+          focusLink,
         }),
         tab === "metadata" && e(MetadataTab, {
           data,
@@ -1983,7 +2142,7 @@ if sync_to_postgres:
           focusLink,
           focusRun: (runId) => {
             setSelectedRunId(runId);
-            setTab("control");
+            openAdvanced("control");
           },
         }),
         tab === "control" && e(ControlTab, {
@@ -2005,7 +2164,7 @@ if sync_to_postgres:
           setFlowScope,
           focusRun: (runId) => {
             setSelectedRunId(runId);
-            setTab("control");
+            openAdvanced("control");
           },
         }),
         tab === "diagram" && e(WorkflowDiagramTab, {
@@ -2030,6 +2189,19 @@ if sync_to_postgres:
           selectedExecutionId,
           setSelectedExecutionId,
         }),
+        tab === "packages" && e(WorkflowPackagesTab, { data }),
+        tab === "artifacts" && e(ArtifactsTab, { data, focusLink }),
+        tab === "ontology" && e(OntologyTab, {
+          data,
+          openWorkflows: () => setTab("workflows"),
+          openArtifacts: () => setTab("artifacts"),
+          openRows: () => setTab("rows"),
+          openProcess: (workflowRunId) => {
+            setSelectedExecutionId(workflowRunId);
+            setTab("process");
+          },
+          focusLink,
+        }),
         tab === "rows" && e(RowsTab, {
           data,
           selectedTable,
@@ -2047,7 +2219,32 @@ if sync_to_postgres:
           focusLink,
         }),
         tab === "templates" && e(TemplatesTab),
-        tab === "docs" && e(DocumentationTab)
+        tab === "docs" && e(DocumentationTab),
+        tab === "advanced" && e(AdvancedTab, {
+          data,
+          selectedExecutionId,
+          setSelectedExecutionId,
+          selectedExecution,
+          selectedRun,
+          selectedRunId,
+          setSelectedRunId,
+          focusedLinkId,
+          setFocusedLinkId,
+          flowScope,
+          setFlowScope,
+          advancedView,
+          setAdvancedView,
+          focusLink,
+          openRows: (tableName, businessDate) => {
+            if (tableName) setSelectedTable(tableName);
+            if (businessDate) setSelectedDate(businessDate);
+            setTab("rows");
+          },
+          openProcess: (workflowRunId) => {
+            setSelectedExecutionId(workflowRunId);
+            setTab("process");
+          },
+        })
       )
     );
   }
@@ -2059,6 +2256,9 @@ if sync_to_postgres:
     const runById = Object.fromEntries((snapshot.runs || []).map((run) => [run.run_id, run]));
     const linkById = Object.fromEntries((snapshot.links || []).map((link) => [outputLinkId(link), link]));
     const fileById = Object.fromEntries((snapshot.files || []).map((file) => [file.file_id, file]));
+    const workflowPackageById = Object.fromEntries(
+      (snapshot.workflow_packages || []).map((pkg) => [pkg.workflow_package_version_id, pkg])
+    );
     const linksByRun = {};
     const targetRowsByLink = {};
     const consumersByLink = {};
@@ -2091,6 +2291,7 @@ if sync_to_postgres:
       runById,
       linkById,
       fileById,
+      workflowPackageById,
       linksByRun,
       targetRowsByLink,
       consumersByLink,
@@ -2119,16 +2320,15 @@ if sync_to_postgres:
       runs: data.runs?.length || 0,
       links: data.links?.length || 0,
     };
-    const visibleTabs = TABS.filter(([id]) => id !== "airflow" || snapshotHasAirflow(data));
     return e("header", { className: "topbar" },
       e("div", { className: "brand" },
-        e("h1", null, "ODS Lineage Dashboard"),
+        e("h1", null, "ODS Workflow Dashboard"),
         e("span", null,
-          `${counts.executions} executions · ${counts.runs} runs · ${counts.links} output links`
+          `${counts.executions} executions Â· ${counts.runs} runs Â· ${counts.links} output links`
         )
       ),
       setDataFile && e("div", { className: "dataset-picker" },
-        e("label", { htmlFor: "dataset-select" }, "snapshot"),
+        e("label", { htmlFor: "dataset-select" }, "source"),
         e("select", {
           id: "dataset-select",
           value: dataFile,
@@ -2146,7 +2346,7 @@ if sync_to_postgres:
         )
       ),
       e("nav", { className: "tabs" },
-        visibleTabs.map(([id, label]) =>
+        TABS.map(([id, label]) =>
           e("button", {
             key: id,
             className: `tab ${tab === id ? "active" : ""}`,
@@ -2196,8 +2396,264 @@ if sync_to_postgres:
     };
   }
 
-  function WorkflowsTab({ data, selectedExecutionId, jsonWorkflowId, setJsonWorkflowId, olWorkflowId, setOlWorkflowId, openDetails, openProcess, openAirflow, openDeveloper }) {
+  function PresentationDashboard({ data, openWorkflow, openRows, openWorkflows, focusLink }) {
+    const summary = presentationSummary(data);
+    const highlights = presentationHighlights(data, summary);
+    const recentExecutions = workflowSummaries(data).slice().sort((a, b) =>
+      String(b.business_date || "").localeCompare(String(a.business_date || "")) ||
+      String(b.execution_type || "").localeCompare(String(a.execution_type || ""))
+    );
+    const selectedExecution = recentExecutions.find((item) => item.execution_type === "refeed") || recentExecutions[0];
+    const stageCards = presentationStageCards(data, selectedExecution?.workflow_run_id);
+    const proofRows = presentationProofRows(data).slice(0, 4);
+    const dlq = dlqSummary(data);
+
+    return e("div", { className: "presentation-dashboard" },
+      e("section", { className: "presentation-hero" },
+        e("div", { className: "presentation-title" },
+          e("span", { className: "eyebrow" }, "Operational data store control plane"),
+          e("h1", null, "Lineage, replay, and row-level proof in one view"),
+          e("p", null,
+            "A presentation-ready snapshot of workflow health, active business slices, refeed impact, and the evidence trail behind every target row."
+          )
+        ),
+        e("div", { className: "hero-status" },
+          e("span", { className: `status-dot ${summary.failedRuns ? "failed" : "healthy"}` }),
+          e("strong", null, summary.failedRuns ? "Attention needed" : "All captured runs succeeded"),
+          e("small", null, `${summary.generatedAt} snapshot`)
+        )
+      ),
+      e("section", { className: "presentation-metrics" },
+        e(PresentationMetric, { label: "workflow runs", value: summary.workflowCount, tone: "blue" }),
+        e(PresentationMetric, { label: "task runs", value: summary.runCount, tone: "green" }),
+        e(PresentationMetric, { label: "output links", value: summary.outputCount, tone: "amber" }),
+        e(PresentationMetric, { label: "target rows", value: summary.targetRowCount, tone: "rose" }),
+        e(PresentationMetric, { label: "raw files traced", value: summary.rawFileCount, tone: "neutral" })
+      ),
+      e("section", { className: "presentation-grid" },
+        e("div", { className: "panel presentation-panel" },
+          e("div", { className: "panel-head" },
+            e("h2", null, "Board-level story"),
+            e("button", { type: "button", className: "small-action", onClick: openWorkflows }, "Workflow list")
+          ),
+          e("div", { className: "presentation-highlights" },
+            highlights.map((item) => e("article", { className: `highlight-card ${item.tone}`, key: item.title },
+              e("span", null, item.kicker),
+              e("strong", null, item.title),
+              e("p", null, item.detail)
+            ))
+          )
+        ),
+        e("div", { className: "panel presentation-panel" },
+          e("div", { className: "panel-head" },
+            e("h2", null, "Selected run"),
+            selectedExecution && e("button", {
+              type: "button",
+              className: "small-action",
+              onClick: () => openWorkflow(selectedExecution.workflow_run_id),
+            }, "Open diagram")
+          ),
+          selectedExecution
+            ? e("div", { className: "selected-run" },
+                e("div", { className: "selected-run-main" },
+                  e("span", { className: `pill ${selectedExecution.execution_type === "refeed" ? "amber" : "green"}` },
+                    selectedExecution.execution_type
+                  ),
+                  e("strong", null, selectedExecution.business_date),
+                  e("p", null, selectedExecution.description)
+                ),
+                e("div", { className: "selected-run-facts" },
+                  e(PresentationFact, { label: "runs", value: selectedExecution.runCount }),
+                  e(PresentationFact, { label: "outputs", value: selectedExecution.outputCount }),
+                  e(PresentationFact, { label: "inputs", value: selectedExecution.inputCount }),
+                  e(PresentationFact, { label: "rows", value: selectedExecution.targetRowCount })
+                )
+              )
+            : e("div", { className: "empty small" }, "No workflow executions in snapshot")
+        )
+      ),
+      e("section", { className: "panel presentation-panel" },
+        e("div", { className: "panel-head" },
+          e("h2", null, "Processing pipeline"),
+          e("span", { className: "pill" }, selectedExecution?.business_date || "all")
+        ),
+        e("div", { className: "pipeline-strip" },
+          stageCards.map((stage, index) => e("div", { className: "pipeline-step-wrap", key: stage.key },
+            e("article", { className: `pipeline-step ${stage.status}` },
+              e("span", null, index + 1),
+              e("strong", null, stage.label),
+              e("small", null, `${stage.runs} runs / ${stage.outputs} outputs`)
+            ),
+            index < stageCards.length - 1 && e("div", { className: "pipeline-connector" })
+          ))
+        )
+      ),
+      e("section", { className: "presentation-grid" },
+        e("div", { className: "panel presentation-panel" },
+          e("div", { className: "panel-head" },
+            e("h2", null, "Target row proof"),
+            e("button", { type: "button", className: "small-action", onClick: openRows }, "Open rows")
+          ),
+          e("div", { className: "proof-row-list" },
+            proofRows.map((row) => e("button", {
+              type: "button",
+              className: "proof-row",
+              key: `${row.tableName}:${row.row_id}:${row.linkId}`,
+              onClick: () => focusLink(row.linkId),
+            },
+              e("span", null, row.tableName),
+              e("strong", null, row.title),
+              e("code", null, shortId(row.linkId)),
+              e("small", null, row.subtitle)
+            ))
+          )
+        ),
+        e("div", { className: "panel presentation-panel" },
+          e("div", { className: "panel-head" },
+            e("h2", null, dlq ? "DLQ / replay" : "Refeed control"),
+            e("span", { className: `pill ${dlq?.status === "open" ? "red" : "green"}` },
+              dlq ? dlq.status : `${summary.refeedCount} refeed`
+            )
+          ),
+          dlq
+            ? e("div", { className: "presentation-dlq" },
+                e(PresentationFact, { label: "quarantined records", value: dlq.quarantinedRecords }),
+                e(PresentationFact, { label: "failed stage", value: dlq.dlqStage || "-" }),
+                e(PresentationFact, { label: "replay runs", value: dlq.replayRuns.length }),
+                e("p", null, dlq.story || "Quarantine output links and replay runs are derived from the snapshot.")
+              )
+            : e("div", { className: "presentation-dlq" },
+                e(PresentationFact, { label: "refeed executions", value: summary.refeedCount }),
+                e(PresentationFact, { label: "changed rows", value: summary.changedRows }),
+                e(PresentationFact, { label: "business dates", value: summary.businessDates }),
+                e("p", null, "Refeed updates replace only changed business rows while unchanged rows keep their original output link.")
+              )
+        )
+      )
+    );
+  }
+
+  function PresentationMetric({ label, value, tone }) {
+    return e("article", { className: `presentation-metric ${tone}` },
+      e("span", null, label),
+      e("strong", null, value)
+    );
+  }
+
+  function PresentationFact({ label, value }) {
+    return e("div", { className: "presentation-fact" },
+      e("span", null, label),
+      e("strong", null, value == null ? "-" : String(value))
+    );
+  }
+
+  function presentationSummary(data) {
+    const runs = data.runs || [];
+    const targetRows = Object.values(data.tables || {}).flatMap((rows) => rows || []);
+    const rowVersions = targetRowVersionMap(targetRows);
+    const changedRows = Object.values(rowVersions).filter((item) => item.status === "latest").length;
+    return {
+      workflowCount: data.executions?.length || 0,
+      runCount: runs.length,
+      outputCount: data.links?.length || 0,
+      targetRowCount: targetRows.length,
+      rawFileCount: data.files?.length || 0,
+      failedRuns: runs.filter((run) => run.status === "failed").length,
+      refeedCount: (data.executions || []).filter((execution) => execution.execution_type === "refeed").length,
+      changedRows,
+      businessDates: (data.scenario?.business_dates || []).length || unique((data.executions || []).map((execution) => execution.business_date)).length,
+      generatedAt: shortTimestamp(data.generated_at || new Date().toISOString()),
+    };
+  }
+
+  function presentationHighlights(data, summary) {
+    const dlq = dlqSummary(data);
+    const hasAirflow = snapshotHasAirflow(data);
+    return [
+      {
+        kicker: "lineage coverage",
+        title: `${summary.outputCount} production outputs traced`,
+        detail: `${summary.rawFileCount} raw files feed ${summary.targetRowCount} stamped target rows across ${summary.businessDates} business dates.`,
+        tone: "blue",
+      },
+      {
+        kicker: "business correction",
+        title: summary.refeedCount ? "Refeed impact is isolated" : "Normal loads are fully auditable",
+        detail: summary.refeedCount
+          ? `${summary.changedRows} latest row versions changed; unchanged rows retain their original lineage links.`
+          : "Every output link can be opened back to the producing run and its input edges.",
+        tone: "amber",
+      },
+      {
+        kicker: hasAirflow ? "orchestration" : "restartability",
+        title: hasAirflow ? "Airflow identity is captured" : "Retries and replays stay explainable",
+        detail: hasAirflow
+          ? "DAG, task, try number, and run URLs are attached to the control-plane run rows."
+          : "Run and stage rows separate retry mechanics from business-level supersession.",
+        tone: "green",
+      },
+      {
+        kicker: dlq ? "quality gate" : "row proof",
+        title: dlq ? `DLQ is ${dlq.status}` : "Target rows carry their proof",
+        detail: dlq
+          ? `${dlq.quarantinedRecords} quarantined records with ${dlq.replayRuns.length} replay run(s) visible in the same snapshot.`
+          : "A selected row opens the exact output link, upstream outputs, and raw source files.",
+        tone: dlq?.status === "open" ? "rose" : "green",
+      },
+    ];
+  }
+
+  function presentationStageCards(data, workflowRunId) {
+    const labels = [
+      ["ingestion", "Ingest"],
+      ["canonicalization", "Canonicalize"],
+      ["merge", "Merge"],
+      ["sink", "Sink"],
+      ["aggregation", "Aggregate"],
+    ];
+    const runs = workflowRunId ? filteredRuns(data, workflowRunId) : (data.runs || []);
+    return labels.map(([key, label]) => {
+      const stageRuns = runs.filter((run) => run.pipeline_type === key);
+      const runIds = new Set(stageRuns.map((run) => run.run_id));
+      const outputs = (data.links || []).filter((link) => runIds.has(link.consumer_run_id)).length;
+      const failed = stageRuns.some((run) => run.status === "failed");
+      return {
+        key,
+        label,
+        runs: stageRuns.length,
+        outputs,
+        status: failed ? "failed" : stageRuns.length ? "complete" : "empty",
+      };
+    });
+  }
+
+  function presentationProofRows(data) {
+    return Object.entries(data.tables || {}).flatMap(([tableName, rows]) =>
+      (rows || []).map((row) => {
+        const payload = row.payload || {};
+        const linkId = rowOutputLinkId(row);
+        const businessDate = payload.business_date || "";
+        const idKey = Object.keys(payload).find((key) => /(^id$|_id$)/.test(key));
+        const title = idKey ? `${idKey}: ${payload[idKey]}` : `row ${row.row_id}`;
+        const amountKey = Object.keys(payload).find((key) => /amount|total|count/i.test(key));
+        const subtitle = amountKey ? `${businessDate} / ${amountKey}: ${payload[amountKey]}` : businessDate;
+        return { tableName, row_id: row.row_id, linkId, title, subtitle };
+      })
+    ).filter((row) => row.linkId).sort((a, b) => String(b.row_id).localeCompare(String(a.row_id), undefined, { numeric: true }));
+  }
+
+  function WorkflowsTab({ data, selectedExecutionId, jsonWorkflowId, setJsonWorkflowId, olWorkflowId, setOlWorkflowId, openDetails, openFlow, openProcess, openAirflow, openDeveloper }) {
     const summaries = workflowSummaries(data);
+    const [filters, setFilters] = React.useState({
+      status: "all",
+      executionType: "all",
+      businessDate: "all",
+      dataset: "all",
+      search: "",
+    });
+    const filteredSummaries = filterWorkflowSummaries(summaries, filters);
+    const visibleSummaries = filteredSummaries.slice(0, 250);
+    const statusCounts = workflowStatusCounts(summaries);
     const selectedJson = jsonWorkflowId
       ? buildWorkflowJson(data, jsonWorkflowId)
       : null;
@@ -2211,6 +2667,21 @@ if sync_to_postgres:
           e("span", null, "workflows"),
           e("strong", null, summaries.length),
           e("small", null, "Grouped by workflow_run_id")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "running"),
+          e("strong", null, statusCounts.running),
+          e("small", null, "Runs still in progress")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "failed"),
+          e("strong", null, statusCounts.failed),
+          e("small", null, "Needs investigation")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "finished"),
+          e("strong", null, statusCounts.finished),
+          e("small", null, "All tasks succeeded")
         ),
         e("div", { className: "panel workflow-overview-card" },
           e("span", null, "runs"),
@@ -2231,16 +2702,23 @@ if sync_to_postgres:
       e("section", { className: "panel" },
         e("div", { className: "panel-head" },
           e("h2", null, "Workflow Runs"),
-          e("span", { className: "pill" }, `${summaries.length}`)
+          e("span", { className: "pill" }, `${filteredSummaries.length} of ${summaries.length}`)
         ),
+        e(WorkflowFilterBar, {
+          summaries,
+          filters,
+          setFilters,
+          resultCount: filteredSummaries.length,
+        }),
         e("div", { className: "workflow-list" },
-          summaries.map((summary) => e(WorkflowSummaryCard, {
+          visibleSummaries.map((summary) => e(WorkflowSummaryCard, {
             key: summary.workflow_run_id,
             summary,
             selected: selectedExecutionId === summary.workflow_run_id,
             jsonOpen: jsonWorkflowId === summary.workflow_run_id,
             olOpen: olWorkflowId === summary.workflow_run_id,
             onDetails: () => openDetails(summary.workflow_run_id),
+            onFlow: () => openFlow(summary.workflow_run_id),
             onProcess: () => openProcess(summary.workflow_run_id),
             onAirflow: () => openAirflow(summary.workflow_run_id),
             onDeveloper: () => openDeveloper(summary.workflow_run_id),
@@ -2253,6 +2731,9 @@ if sync_to_postgres:
               setOlWorkflowId(olWorkflowId === summary.workflow_run_id ? "" : summary.workflow_run_id);
             },
           }))
+        ),
+        filteredSummaries.length > visibleSummaries.length && e("div", { className: "list-limit-note" },
+          `Showing first ${visibleSummaries.length} matching workflows. Narrow the filters to inspect a smaller operational slice.`
         )
       ),
       selectedJson && e("section", { className: "panel workflow-json-panel" },
@@ -2282,7 +2763,7 @@ if sync_to_postgres:
     );
   }
 
-  function WorkflowSummaryCard({ summary, selected, jsonOpen, olOpen, onDetails, onProcess, onAirflow, onDeveloper, onJson, onOpenLineage }) {
+  function WorkflowSummaryCard({ summary, selected, jsonOpen, olOpen, onDetails, onFlow, onProcess, onAirflow, onDeveloper, onJson, onOpenLineage }) {
     const statusClass = summary.execution_type === "refeed" ? "amber" : "green";
     return e("article", { className: `workflow-summary-card ${selected ? "selected" : ""}` },
       e("div", { className: "workflow-summary-main" },
@@ -2303,6 +2784,8 @@ if sync_to_postgres:
         e(WorkflowMetric, { label: "outputs", value: summary.outputCount }),
         e(WorkflowMetric, { label: "inputs", value: summary.inputCount }),
         e(WorkflowMetric, { label: "files", value: summary.fileCount }),
+        e(WorkflowMetric, { label: "artifacts", value: summary.artifactCount }),
+        e(WorkflowMetric, { label: "contracts", value: summary.packageCount }),
         e(WorkflowMetric, { label: "target rows", value: summary.targetRowCount }),
         e(WorkflowMetric, { label: "succeeded", value: summary.succeededCount }),
         e(WorkflowMetric, { label: "failed", value: summary.failedCount })
@@ -2311,6 +2794,9 @@ if sync_to_postgres:
         summary.isAirflow && e("span", { className: "workflow-tag airflow" },
           `airflow${summary.dagIds.length ? `: ${summary.dagIds[0]}` : ""}`
         ),
+        e("span", { className: `workflow-tag ${summary.contractStatus === "bound" ? "contract-ok" : "contract-warn"}` },
+          `contract: ${summary.contractStatus}`
+        ),
         summary.datasets.map((dataset) => e("span", {
           className: `workflow-tag ${summary.datasetRoles?.[dataset] || ""}`,
           key: dataset,
@@ -2318,10 +2804,11 @@ if sync_to_postgres:
         summary.pipelineTypes.map((type) => e("span", { className: "workflow-tag muted", key: type }, type))
       ),
       e("div", { className: "workflow-actions" },
-        e("button", { type: "button", className: "small-action", onClick: onDetails }, "Details"),
+        e("button", { type: "button", className: "small-action", onClick: onDetails }, "Lineage Graph"),
+        e("button", { type: "button", className: "small-action", onClick: onFlow }, "Run Flow Diagram"),
         e("button", { type: "button", className: "small-action", onClick: onProcess }, "Process Diagram"),
-        summary.isAirflow && e("button", { type: "button", className: "small-action", onClick: onAirflow }, "Airflow DAG"),
-        e("button", { type: "button", className: "small-action", onClick: onDeveloper }, "Developer Model"),
+        summary.isAirflow && e("button", { type: "button", className: "small-action", onClick: onAirflow }, "Orchestration"),
+        e("button", { type: "button", className: "small-action", onClick: onDeveloper }, "Developer View"),
         e("button", { type: "button", className: `small-action ${olOpen ? "active" : ""}`, onClick: onOpenLineage },
           olOpen ? "Hide OL" : "OL"
         ),
@@ -2339,6 +2826,1019 @@ if sync_to_postgres:
     );
   }
 
+  function WorkflowFilterBar({ summaries, filters, setFilters, resultCount }) {
+    const dates = unique(summaries.map((summary) => summary.business_date).filter(Boolean)).sort().reverse();
+    const executionTypes = unique(summaries.map((summary) => summary.execution_type).filter(Boolean)).sort();
+    const datasets = unique(summaries.flatMap((summary) => summary.datasets || [])).sort();
+    const set = (key, value) => setFilters({ ...filters, [key]: value });
+
+    return e("div", { className: "workflow-filter-bar" },
+      e("label", null,
+        e("span", null, "Status"),
+        e("select", { value: filters.status, onChange: (event) => set("status", event.target.value) },
+          [["all", "All statuses"], ["running", "Running"], ["failed", "Failed"], ["finished", "Finished"], ["mixed", "Mixed"]].map(([value, label]) =>
+            e("option", { key: value, value }, label)
+          )
+        )
+      ),
+      e("label", null,
+        e("span", null, "Type"),
+        e("select", { value: filters.executionType, onChange: (event) => set("executionType", event.target.value) },
+          [["all", "All types"], ...executionTypes.map((type) => [type, type])].map(([value, label]) =>
+            e("option", { key: value, value }, label)
+          )
+        )
+      ),
+      e("label", null,
+        e("span", null, "Business date"),
+        e("select", { value: filters.businessDate, onChange: (event) => set("businessDate", event.target.value) },
+          [["all", "All dates"], ...dates.map((date) => [date, date])].map(([value, label]) =>
+            e("option", { key: value, value }, label)
+          )
+        )
+      ),
+      e("label", null,
+        e("span", null, "Dataset"),
+        e("select", { value: filters.dataset, onChange: (event) => set("dataset", event.target.value) },
+          [["all", "All datasets"], ...datasets.map((dataset) => [dataset, dataset])].map(([value, label]) =>
+            e("option", { key: value, value }, label)
+          )
+        )
+      ),
+      e("label", { className: "workflow-search-field" },
+        e("span", null, "Search"),
+        e("input", {
+          value: filters.search,
+          onChange: (event) => set("search", event.target.value),
+          placeholder: "workflow id, description, dataset, DAG",
+        })
+      ),
+      e("div", { className: "workflow-filter-result" },
+        e("strong", null, resultCount),
+        e("span", null, "matched")
+      ),
+      e("button", {
+        type: "button",
+        className: "small-action",
+        onClick: () => setFilters({ status: "all", executionType: "all", businessDate: "all", dataset: "all", search: "" }),
+      }, "Reset")
+    );
+  }
+
+  const ADVANCED_VIEWS = [
+    ["patterns", "Workflow Patterns", "Tested workflow combinations and audit journeys"],
+    ["overview", "Presentation Overview", "Executive walkthrough of workflow evidence"],
+    ["diagram", "Workflow Diagram", "Output-link graph for a selected workflow"],
+    ["metadata", "Metadata Map", "Control rows created by each run"],
+    ["control", "Control Links", "Raw output links and input edges"],
+    ["flow", "Run Flow", "Operational run/stage graph"],
+    ["airflow", "Airflow DAG", "Orchestrator DAG view when Airflow metadata exists"],
+    ["developer", "Developer Model", "Control API payloads for engineering review"],
+    ["packages", "Workflow Contracts", "Versioned workflow packages, hashes, and transformation YAML"],
+  ];
+
+  function AdvancedTab({
+    data,
+    selectedExecutionId,
+    setSelectedExecutionId,
+    selectedExecution,
+    selectedRun,
+    selectedRunId,
+    setSelectedRunId,
+    focusedLinkId,
+    setFocusedLinkId,
+    flowScope,
+    setFlowScope,
+    advancedView,
+    setAdvancedView,
+    focusLink,
+    openRows,
+    openProcess,
+  }) {
+    const [scopeFilters, setScopeFilters] = React.useState({
+      status: "all",
+      executionType: "all",
+      businessDate: "all",
+      dataset: "all",
+      search: "",
+    });
+    const availableViews = ADVANCED_VIEWS.filter(([id]) => id !== "airflow" || snapshotHasAirflow(data));
+    const current = availableViews.some(([id]) => id === advancedView) ? advancedView : "patterns";
+    const scopedViews = new Set(["diagram", "metadata", "control", "flow", "airflow", "developer"]);
+    const scopedSummaries = filterWorkflowSummaries(workflowSummaries(data), scopeFilters);
+    return e("div", { className: "advanced-page" },
+      e("section", { className: "panel advanced-shell" },
+        e("div", { className: "panel-head" },
+          e("div", null,
+            e("h2", null, "Advanced Views"),
+            e("p", null, "Detailed lineage, control-plane, orchestration, and package views kept out of the main presentation path.")
+          ),
+          e("span", { className: "pill" }, current)
+        ),
+        e("div", { className: "advanced-view-grid" },
+          availableViews.map(([id, label, description]) =>
+            e("button", {
+              key: id,
+              type: "button",
+              className: `advanced-view-button ${current === id ? "active" : ""}`,
+              onClick: () => setAdvancedView(id),
+            },
+              e("strong", null, label),
+              e("span", null, description)
+            )
+          )
+        )
+      ),
+      scopedViews.has(current) && e(OperationalScopePanel, {
+        data,
+        summaries: scopedSummaries,
+        allSummaries: workflowSummaries(data),
+        filters: scopeFilters,
+        setFilters: scopeFilters => setScopeFilters(scopeFilters),
+        selectedExecutionId,
+        setSelectedExecutionId,
+        currentView: current,
+      }),
+      current === "patterns" && e(WorkflowPatternsTab, {
+        data,
+        openRows,
+        openPackages: () => setAdvancedView("packages"),
+        openWorkflow: openProcess,
+        focusLink,
+      }),
+      current === "overview" && e(PresentationDashboard, {
+        data,
+        openWorkflow: (workflowRunId) => {
+          setSelectedExecutionId(workflowRunId);
+          setAdvancedView("diagram");
+        },
+        openRows: () => openRows(),
+        openWorkflows: () => setAdvancedView("patterns"),
+        focusLink,
+      }),
+      current === "diagram" && e(WorkflowDiagramTab, {
+        data,
+        selectedExecutionId,
+        setSelectedExecutionId,
+        focusLink,
+      }),
+      current === "metadata" && e(MetadataTab, {
+        data,
+        selectedExecutionId,
+        setSelectedExecutionId,
+        focusLink,
+        focusRun: (runId) => {
+          setSelectedRunId(runId);
+          setAdvancedView("control");
+        },
+      }),
+      current === "control" && e(ControlTab, {
+        data,
+        selectedExecutionId,
+        setSelectedExecutionId,
+        selectedExecution,
+        selectedRun,
+        selectedRunId,
+        setSelectedRunId,
+        focusedLinkId,
+        setFocusedLinkId,
+        openProcess,
+      }),
+      current === "flow" && e(FlowTab, {
+        data,
+        selectedExecutionId,
+        setSelectedExecutionId,
+        flowScope,
+        setFlowScope,
+        focusRun: (runId) => {
+          setSelectedRunId(runId);
+          setAdvancedView("control");
+        },
+      }),
+      current === "airflow" && e(AirflowDagTab, {
+        data,
+        selectedExecutionId,
+        setSelectedExecutionId,
+      }),
+      current === "developer" && e(DeveloperProcessModelTab, {
+        data,
+        selectedExecutionId,
+        setSelectedExecutionId,
+      }),
+      current === "packages" && e(WorkflowPackagesTab, { data })
+    );
+  }
+
+  function OperationalScopePanel({ summaries, allSummaries, filters, setFilters, selectedExecutionId, setSelectedExecutionId, currentView }) {
+    const selectedInScope = summaries.some((summary) => summary.workflow_run_id === selectedExecutionId);
+    const selectedSummary = allSummaries.find((summary) => summary.workflow_run_id === selectedExecutionId);
+
+    return e("section", { className: "panel operational-scope-panel" },
+      e("div", { className: "panel-head" },
+        e("div", null,
+          e("h2", null, "Operational Scope"),
+          e("p", null, "Use filters first, then drill into metadata maps, control links, run flow, or diagrams for one workflow.")
+        ),
+        e("span", { className: "pill" }, `${summaries.length} of ${allSummaries.length}`)
+      ),
+      e(WorkflowFilterBar, {
+        summaries: allSummaries,
+        filters,
+        setFilters,
+        resultCount: summaries.length,
+      }),
+      e("div", { className: "scope-picker" },
+        e("label", null,
+          e("span", null, "Selected workflow"),
+          e("select", {
+            value: selectedInScope ? selectedExecutionId : "",
+            onChange: (event) => event.target.value && setSelectedExecutionId(event.target.value),
+          },
+            !selectedInScope && e("option", { value: "" }, selectedSummary ? `Current selection filtered out: ${shortId(selectedSummary.workflow_run_id)}` : "Choose workflow"),
+            summaries.slice(0, 500).map((summary) =>
+              e("option", { key: summary.workflow_run_id, value: summary.workflow_run_id },
+                `${summary.business_date} - ${workflowOperationalStatus(summary)} - ${summary.execution_type} - ${shortId(summary.workflow_run_id)}`
+              )
+            )
+          )
+        ),
+        e("div", { className: "scope-facts" },
+          selectedSummary
+            ? [
+                e("span", { key: "view" }, `view: ${currentView}`),
+                e("span", { key: "status" }, `status: ${workflowOperationalStatus(selectedSummary)}`),
+                e("span", { key: "runs" }, `runs: ${selectedSummary.runCount}`),
+                e("span", { key: "outputs" }, `outputs: ${selectedSummary.outputCount}`),
+                e("span", { key: "contract" }, `contract: ${selectedSummary.contractStatus}`),
+              ]
+            : e("span", null, "No workflow selected")
+        )
+      ),
+      summaries.length > 500 && e("div", { className: "list-limit-note" },
+        "The selector shows the first 500 matching workflows. Narrow the filters for a precise operational slice."
+      )
+    );
+  }
+
+  function WorkflowPatternsTab({ data, openRows, openPackages, openWorkflow, focusLink }) {
+    const journeys = workflowAuditorJourneys(data);
+    const auditStatus = data.audit_status || {};
+    return e("div", { className: "patterns-page" },
+      e("section", { className: "patterns-hero panel" },
+        e("div", null,
+          e("span", { className: "eyebrow" }, "tested workflow patterns"),
+          e("h2", null, "Presentation and audit coverage"),
+          e("p", null,
+            "These are the workflow combinations currently proven by tests and live Postgres evidence. ",
+            "Each pattern names the behaviour, the audit proof, and where to inspect it."
+          )
+        ),
+        e("div", { className: "patterns-hero-actions" },
+          e("a", { className: "small-action", href: "/docs/reference/workflow-patterns-tested.md", target: "_blank", rel: "noreferrer" }, "Open reference doc"),
+          e("button", { type: "button", className: "small-action", onClick: openPackages }, "Open packages"),
+          e("button", { type: "button", className: "small-action", onClick: () => openRows() }, "Open target rows")
+        )
+      ),
+      e("section", { className: "workflow-overview-grid" },
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "patterns tested"),
+          e("strong", null, WORKFLOW_PATTERNS.length),
+          e("small", null, "Documented combinations")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "package diagnostics"),
+          e("strong", null, auditStatus.package_diagnostic_count ?? (data.package_diagnostics || []).length),
+          e("small", null, "Global package checks")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "unbound runs"),
+          e("strong", null, auditStatus.unbound_run_count ?? data.runs.filter((run) => !run.workflow_package_version_id).length),
+          e("small", null, "run_log rows without package")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "compaction audits"),
+          e("strong", null, auditStatus.compaction_audit_count ?? 0),
+          e("small", null, "Formal storage proof records")
+        )
+      ),
+      e(AuditStatusPanel, { data }),
+      e("section", { className: "panel auditor-journeys-panel" },
+        e("div", { className: "panel-head" },
+          e("div", null,
+            e("h2", null, "Auditor Journeys"),
+            e("p", null, "Fast paths into the live evidence a reviewer is most likely to ask for.")
+          ),
+          e("span", { className: "pill green" }, `${journeys.filter((journey) => journey.row).length} row-backed`)
+        ),
+        e("div", { className: "auditor-journey-grid" },
+          journeys.map((journey) => e(AuditorJourneyCard, {
+            key: journey.id,
+            journey,
+            openRows,
+            openPackages,
+            openWorkflow,
+            focusLink,
+          }))
+        )
+      ),
+      e("section", { className: "patterns-grid" },
+        WORKFLOW_PATTERNS.map((pattern) => e("article", { className: "panel pattern-card", key: pattern.id },
+          e("div", { className: "pattern-card-head" },
+            e("div", null,
+              e("h2", null, pattern.title),
+              e("code", null, pattern.harness)
+            ),
+            e("span", { className: "pill mini" }, pattern.id)
+          ),
+          e("div", { className: "pattern-card-section" },
+            e("span", null, "tested proof"),
+            e("p", null, pattern.proof)
+          ),
+          e("div", { className: "pattern-card-section" },
+            e("span", null, "auditor check"),
+            e("p", null, pattern.audit)
+          ),
+          e("div", { className: "pattern-tags" },
+            pattern.tags.map((tag) => e("span", { className: "pill mini", key: tag }, tag))
+          )
+        ))
+      )
+    );
+  }
+
+  function AuditStatusPanel({ data }) {
+    const status = data.audit_status || {};
+    const diagnostics = data.package_diagnostics || [];
+    const clean = (status.unbound_run_count || 0) === 0
+      && (status.package_error_count || 0) === 0
+      && diagnostics.length === 0;
+    return e("section", { className: `panel audit-status-panel ${clean ? "clean" : "attention"}` },
+      e("div", { className: "panel-head" },
+        e("div", null,
+          e("h2", null, "Live Audit Status"),
+          e("p", null, clean
+            ? "The live snapshot is presentation-clean: package bindings and diagnostics are clear."
+            : "The live snapshot has audit findings that should be reviewed before presentation.")
+        ),
+        e("span", { className: `pill ${clean ? "green" : "amber"}` }, clean ? "clean" : "review")
+      ),
+      e("div", { className: "audit-status-grid" },
+        e(PresentationFact, { label: "unbound runs", value: status.unbound_run_count ?? "-" }),
+        e(PresentationFact, { label: "package findings", value: status.package_diagnostic_count ?? diagnostics.length }),
+        e(PresentationFact, { label: "package errors", value: status.package_error_count ?? diagnostics.filter((item) => item.severity === "error").length }),
+        e(PresentationFact, { label: "open DLQ", value: status.open_dlq_count ?? "-" }),
+        e(PresentationFact, { label: "resolved DLQ", value: status.resolved_dlq_count ?? "-" }),
+        e(PresentationFact, { label: "active visibility rows", value: status.active_visibility_count ?? "-" })
+      )
+    );
+  }
+
+  function AuditorJourneyCard({ journey, openRows, openPackages, openWorkflow, focusLink }) {
+    const row = journey.row;
+    const linkId = row ? rowOutputLinkId(row) : "";
+    const evidenceUrl = row
+      ? `./api/evidence?schema=ods&table=${encodeURIComponent(journey.tableName)}&row_id=${encodeURIComponent(row.row_id)}`
+      : "";
+    const reportUrl = row
+      ? `./api/evidence-report?schema=ods&table=${encodeURIComponent(journey.tableName)}&row_id=${encodeURIComponent(row.row_id)}`
+      : "";
+    const exportUrl = row
+      ? `./api/evidence-export?schema=ods&table=${encodeURIComponent(journey.tableName)}&row_id=${encodeURIComponent(row.row_id)}`
+      : "";
+    return e("article", { className: "auditor-journey-card" },
+      e("div", { className: "journey-title-row" },
+        e("h3", null, journey.title),
+        e("span", { className: `pill mini ${row ? "green" : "amber"}` }, row ? "live row" : "control proof")
+      ),
+      e("p", null, journey.summary),
+      row && e("div", { className: "journey-facts" },
+        e(PresentationFact, { label: "table", value: `ods.${journey.tableName}` }),
+        e(PresentationFact, { label: "row_id", value: row.row_id }),
+        e(PresentationFact, { label: "output", value: shortId(linkId) }),
+        e(PresentationFact, { label: "business key", value: targetRowBusinessKey(row) })
+      ),
+      !row && e("div", { className: "journey-facts" },
+        e(PresentationFact, { label: "proof", value: journey.proofMetric || "control tables" }),
+        e(PresentationFact, { label: "area", value: journey.tableName || "workflow packages" })
+      ),
+      e("div", { className: "journey-actions" },
+        row && e("button", {
+          type: "button",
+          className: "small-action",
+          onClick: () => openRows(journey.tableName, row.payload?.business_date),
+        }, "Open rows"),
+        row && e("button", {
+          type: "button",
+          className: "small-action",
+          onClick: () => openWorkflow(row._ods_workflow_run_id),
+        }, "Open workflow"),
+        row && linkId && e("button", {
+          type: "button",
+          className: "small-action",
+          onClick: () => focusLink(linkId),
+        }, "Open output"),
+        row && e("a", { className: "small-action", href: reportUrl, target: "_blank", rel: "noreferrer" }, "HTML report"),
+        row && e("a", { className: "small-action", href: exportUrl }, "Export bundle"),
+        row && e("a", { className: "small-action", href: evidenceUrl, target: "_blank", rel: "noreferrer" }, "JSON"),
+        !row && e("button", { type: "button", className: "small-action", onClick: openPackages }, "Open packages")
+      )
+    );
+  }
+
+  function workflowAuditorJourneys(data) {
+    const orderRows = data.tables?.business_date_order_merge || [];
+    const silverRows = data.tables?.silver_incremental_order_merge || [];
+    const enrichedRows = data.tables?.enriched_order_merge || [];
+    const currentM102 = latestRow(orderRows.filter((row) =>
+      row.payload?.order_id === "M102" && row._ods_active_flag === "Y"
+    ));
+    const replayM201 = latestRow(silverRows.filter((row) =>
+      row.payload?.order_id === "M201" && String(row.payload?.batch || "").includes("REPLAY")
+    ));
+    const enrichedM102 = latestRow(enrichedRows.filter((row) => row.payload?.order_id === "M102"));
+    const backfillM001 = latestRow(orderRows.filter((row) =>
+      row.payload?.order_id === "M001" && row.payload?.business_date === "2026-06-03"
+    ));
+    return [
+      {
+        id: "m102-source",
+        title: "M102 current row back to source",
+        summary: "Shows the corrected current order row, its source silver output, direct silver inputs, and raw files.",
+        tableName: "business_date_order_merge",
+        row: currentM102,
+      },
+      {
+        id: "m201-replay",
+        title: "DLQ replay for M201",
+        summary: "Shows the replayed corrected silver row after the invalid version was quarantined.",
+        tableName: "silver_incremental_order_merge",
+        row: replayM201,
+      },
+      {
+        id: "enriched-m102",
+        title: "M102 enrichment fan-in",
+        summary: "Shows an enriched order row that consumes both the order target output and customer reference silver.",
+        tableName: "enriched_order_merge",
+        row: enrichedM102,
+      },
+      {
+        id: "backfill-m001",
+        title: "Backfill date isolation",
+        summary: "Shows the 2026-06-03 backfill row living alongside the 2026-06-04 active slice.",
+        tableName: "business_date_order_merge",
+        row: backfillM001,
+      },
+      {
+        id: "compaction-proof",
+        title: "Compaction proof",
+        summary: "Shows that inactive target compaction has formal audit records and retained anchors.",
+        tableName: "cp.target_compaction_audit",
+        proofMetric: `${data.audit_status?.compaction_audit_count ?? 0} audit row(s)`,
+        row: null,
+      },
+    ];
+  }
+
+  function latestRow(rows) {
+    return rows.slice().sort((a, b) => Number(b.row_id || 0) - Number(a.row_id || 0))[0] || null;
+  }
+
+  function WorkflowPackagesTab({ data }) {
+    const packages = data.workflow_packages || [];
+    const diagnostics = data.package_diagnostics || [];
+    return e("div", { className: "packages-page" },
+      e("section", { className: "workflow-overview-grid" },
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "packages"),
+          e("strong", null, packages.length),
+          e("small", null, "Stored package versions")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "diagnostics"),
+          e("strong", null, diagnostics.length),
+          e("small", null, "Package/run checks")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "active"),
+          e("strong", null, packages.filter((pkg) => pkg.status === "active").length),
+          e("small", null, "Active versions")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "bound runs"),
+          e("strong", null, data.runs.filter((run) => run.workflow_package_version_id).length),
+          e("small", null, "run_log rows with package id")
+        )
+      ),
+      e("section", { className: "panel package-diagnostics-panel" },
+        e("div", { className: "panel-head" },
+          e("h2", null, "Workflow Contract Diagnostics"),
+          e("span", { className: `pill ${diagnostics.length ? "amber" : "green"}` },
+            diagnostics.length ? `${diagnostics.length} finding(s)` : "clean"
+          )
+        ),
+        diagnostics.length
+          ? e("div", { className: "package-diagnostics-list" },
+              diagnostics.map((item, index) => e("article", { className: `package-diagnostic ${item.severity}`, key: `${item.check_name}:${index}` },
+                e("span", { className: "pill mini" }, item.severity),
+                e("strong", null, item.check_name),
+                e("p", null, item.message),
+                item.workflow_run_id && e("code", null, item.workflow_run_id),
+                item.workflow_package_version_id && e("code", null, item.workflow_package_version_id)
+              ))
+            )
+          : e("div", { className: "empty" }, "All visible runs are bound to a stable workflow contract version and package hashes match stored JSON.")
+      ),
+      e("section", { className: "packages-grid" },
+        packages.map((pkg) => e(WorkflowPackageCard, {
+          key: pkg.workflow_package_version_id,
+          data,
+          pkg,
+        }))
+      )
+    );
+  }
+
+  function WorkflowPackageCard({ data, pkg }) {
+    const boundRuns = (data.runs || []).filter((run) => run.workflow_package_version_id === pkg.workflow_package_version_id);
+    const workflowIds = unique(boundRuns.map((run) => run.workflow_run_id));
+    const transformationYamls = pkg.canonical_package?.transformation_yamls || {};
+    return e("article", { className: "panel workflow-package-card" },
+      e("div", { className: "panel-head" },
+        e("div", null,
+          e("h2", null, pkg.package_name),
+          e("p", null, pkg.description || "Stored workflow contract")
+        ),
+        e("span", { className: `pill ${pkg.status === "active" ? "green" : "amber"}` }, pkg.status)
+      ),
+      e("div", { className: "package-facts-grid" },
+        e(PresentationFact, { label: "version", value: pkg.version }),
+        e(PresentationFact, { label: "domain", value: pkg.domain }),
+        e(PresentationFact, { label: "bound runs", value: boundRuns.length }),
+        e(PresentationFact, { label: "workflow executions", value: workflowIds.length }),
+        e(PresentationFact, { label: "contract hash", value: shortId(pkg.package_hash) }),
+        e(PresentationFact, { label: "ol hash", value: shortId(pkg.ol_hash) })
+      ),
+      e("div", { className: "package-workflows" },
+        workflowIds.slice(0, 6).map((workflowId) => e("code", { key: workflowId }, workflowId)),
+        workflowIds.length > 6 && e("span", { className: "pill mini" }, `+${workflowIds.length - 6}`)
+      ),
+      e("div", { className: "package-transformations" },
+        e("h3", null, "Transformation YAML"),
+        Object.entries(transformationYamls).length
+          ? e("div", { className: "transformation-yaml-grid" },
+              Object.entries(transformationYamls).map(([version, yaml]) => e("details", { className: "transformation-yaml-card", key: version },
+                e("summary", null,
+                  e("span", null, version),
+                  e("span", { className: "pill mini" }, yaml.includes("target: ods.") ? "Postgres" : "process")
+                ),
+                e("pre", { className: "template-code package-code" },
+                  e("code", null, yaml)
+                )
+              ))
+            )
+          : e("div", { className: "empty small" }, "No transformation YAML stored for this package.")
+      ),
+      e("div", { className: "package-json-grid" },
+        e("div", { className: "package-json-block" },
+          e("h3", null, "Canonical Contract"),
+          e("pre", { className: "template-code package-code" },
+            e("code", null, JSON.stringify(pkg.canonical_package || {}, null, 2))
+          )
+        ),
+        e("div", { className: "package-json-block" },
+          e("h3", null, "OL JSON"),
+          e("pre", { className: "template-code package-code" },
+            e("code", null, JSON.stringify(pkg.ol_json || {}, null, 2))
+          )
+        )
+      )
+    );
+  }
+
+  function ArtifactsTab({ data, focusLink }) {
+    const artifacts = data.artifacts || [];
+    const [typeFilter, setTypeFilter] = React.useState("all");
+    const [domainFilter, setDomainFilter] = React.useState("all");
+    const [search, setSearch] = React.useState("");
+    const byType = artifacts.reduce((acc, artifact) => {
+      acc[artifact.artifact_type] = (acc[artifact.artifact_type] || 0) + 1;
+      return acc;
+    }, {});
+    const byDomain = artifacts.reduce((acc, artifact) => {
+      const domain = artifact.domain || "unscoped";
+      acc[domain] = (acc[domain] || 0) + 1;
+      return acc;
+    }, {});
+    const typeOptions = ["all", ...Object.keys(byType).sort()];
+    const domainOptions = ["all", ...Object.keys(byDomain).sort()];
+    const filteredArtifacts = artifacts.filter((artifact) => {
+      const haystack = [
+        artifact.artifact_type,
+        artifact.artifact_role,
+        artifact.domain,
+        artifact.dataset,
+        artifact.business_date,
+        artifact.uri,
+        artifact.content_hash,
+        artifact.workflow_run_id,
+        artifact.output_link_id,
+        artifact.source_file_id,
+        artifact.workflow_package_version_id,
+      ].filter(Boolean).join(" ").toLowerCase();
+      return (typeFilter === "all" || artifact.artifact_type === typeFilter)
+        && (domainFilter === "all" || (artifact.domain || "unscoped") === domainFilter)
+        && (!search.trim() || haystack.includes(search.trim().toLowerCase()));
+    });
+    const keyTypes = ["raw_file", "silver_file", "postgres_table", "workflow_package", "dlq_payload", "evidence_bundle"];
+    return e("div", { className: "artifacts-page" },
+      e("section", { className: "workflow-overview-grid" },
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "catalogued"),
+          e("strong", null, artifacts.length),
+          e("small", null, `${filteredArtifacts.length} shown after filters`)
+        ),
+        keyTypes.map((type) => e("div", { className: "panel workflow-overview-card", key: type },
+          e("span", null, type.replace(/_/g, " ")),
+          e("strong", null, byType[type] || 0),
+          e("small", null, artifactTypeHint(type))
+        ))
+      ),
+      e("section", { className: "panel artifacts-panel" },
+        e("div", { className: "panel-head" },
+          e("div", null,
+            e("h2", null, "Artefact Catalogue"),
+            e("p", null,
+              `Showing ${filteredArtifacts.length} of ${artifacts.length} artefacts in the current live dashboard scope. `,
+              "The underlying catalogue can retain older historical artefacts outside this workflow view. ",
+              "Use filters to narrow the table; the table itself scrolls."
+            )
+          ),
+          e("div", { className: "artifact-export-actions" },
+            e("button", {
+              type: "button",
+              className: "small-action",
+              onClick: () => downloadJson("ods-artifacts.json", filteredArtifacts),
+            }, "Export JSON"),
+            e("button", {
+              type: "button",
+              className: "small-action",
+              onClick: () => downloadCsv("ods-artifacts.csv", filteredArtifacts),
+            }, "Export CSV"),
+            e("span", { className: "pill green" }, "audit inventory")
+          )
+        ),
+        artifacts.length
+          ? e("div", { className: "artifact-controls" },
+              e("label", null,
+                e("span", null, "type"),
+                e("select", { value: typeFilter, onChange: (event) => setTypeFilter(event.target.value) },
+                  typeOptions.map((type) => e("option", { key: type, value: type },
+                    type === "all" ? `all types (${artifacts.length})` : `${type.replace(/_/g, " ")} (${byType[type] || 0})`
+                  ))
+                )
+              ),
+              e("label", null,
+                e("span", null, "domain"),
+                e("select", { value: domainFilter, onChange: (event) => setDomainFilter(event.target.value) },
+                  domainOptions.map((domain) => e("option", { key: domain, value: domain },
+                    domain === "all" ? `all domains (${artifacts.length})` : `${domain} (${byDomain[domain] || 0})`
+                  ))
+                )
+              ),
+              e("label", { className: "artifact-search" },
+                e("span", null, "search"),
+                e("input", {
+                  value: search,
+                  onChange: (event) => setSearch(event.target.value),
+                  placeholder: "uri, dataset, workflow, hash",
+                })
+              )
+            )
+          : null,
+        artifacts.length
+          ? e("div", { className: "table-wrap artifacts-table-wrap" },
+              e("table", { className: "artifacts-table" },
+                e("thead", null,
+                  e("tr", null,
+                    e("th", null, "Type"),
+                    e("th", null, "Role"),
+                    e("th", null, "Scope"),
+                    e("th", null, "URI"),
+                    e("th", null, "Hash"),
+                    e("th", null, "State"),
+                    e("th", null, "Pointers")
+                  )
+                ),
+                e("tbody", null,
+                  filteredArtifacts.map((artifact) => e("tr", { key: artifact.artifact_id },
+                    e("td", null,
+                      e("span", { className: `artifact-type ${artifact.artifact_type}` },
+                        artifact.artifact_type.replace(/_/g, " ")
+                      )
+                    ),
+                    e("td", null, artifact.artifact_role || "-"),
+                    e("td", null,
+                      e("div", { className: "artifact-scope" },
+                        e("strong", null, [artifact.domain, artifact.dataset].filter(Boolean).join(" / ") || "-"),
+                        e("span", null, artifact.business_date || "-")
+                      )
+                    ),
+                    e("td", null, e("code", { className: "artifact-uri" }, artifact.uri)),
+                    e("td", null, e("code", null, shortId(artifact.content_hash))),
+                    e("td", null, e("span", { className: `pill mini ${artifact.storage_state === "active" ? "green" : ""}` }, artifact.storage_state)),
+                    e("td", null,
+                      e("div", { className: "artifact-pointers" },
+                        artifact.output_link_id && e("button", {
+                          type: "button",
+                          className: "link-button mini",
+                          onClick: () => focusLink(artifact.output_link_id),
+                        }, "Open output"),
+                        artifact.source_file_id && e("code", null, `file ${shortId(artifact.source_file_id)}`),
+                        artifact.workflow_package_version_id && e("code", null, `pkg ${shortId(artifact.workflow_package_version_id)}`),
+                        artifact.workflow_run_id && e("code", null, `run ${shortId(artifact.workflow_run_id)}`)
+                      )
+                    )
+                  ))
+                )
+              ),
+              !filteredArtifacts.length && e("div", { className: "empty small" }, "No artefacts match the current filters.")
+            )
+          : e("div", { className: "empty" }, "No artefacts are catalogued for the selected workflow view yet.")
+      )
+    );
+  }
+
+  function OntologyTab({ data, openWorkflows, openArtifacts, openRows, openProcess, focusLink }) {
+    const ontology = buildOntology(data);
+    const firstWorkflowId = data.executions?.[0]?.workflow_run_id || "";
+    const firstOutputLinkId = outputLinkId(data.links?.[0] || {});
+    return e("div", { className: "ontology-page" },
+      e("section", { className: "ontology-hero panel" },
+        e("div", null,
+          e("span", { className: "eyebrow" }, "ODS business ontology"),
+          e("h2", null, "Objects, relationships, and actions over the control plane"),
+          e("p", null,
+            "This view names the real-world concepts already present in the ODS metadata and connects them to the dashboard/API actions that operate on them."
+          )
+        ),
+        e("div", { className: "ontology-actions" },
+          e("button", { type: "button", className: "small-action", onClick: openWorkflows }, "Open workflows"),
+          e("button", { type: "button", className: "small-action", onClick: openArtifacts }, "Open artifacts"),
+          e("button", { type: "button", className: "small-action", onClick: openRows }, "Open rows")
+        )
+      ),
+      e("section", { className: "workflow-overview-grid" },
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "object types"),
+          e("strong", null, ontology.objects.length),
+          e("small", null, "named ODS concepts")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "relationships"),
+          e("strong", null, ontology.relationships.length),
+          e("small", null, "graph edges")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "actions"),
+          e("strong", null, ontology.actions.length),
+          e("small", null, "dashboard/API operations")
+        ),
+        e("div", { className: "panel workflow-overview-card" },
+          e("span", null, "instances"),
+          e("strong", null, ontology.objects.reduce((sum, object) => sum + object.count, 0)),
+          e("small", null, "live snapshot count")
+        )
+      ),
+      e("section", { className: "ontology-grid" },
+        e("div", { className: "panel" },
+          e("div", { className: "panel-head" },
+            e("h2", null, "Object Types"),
+            e("span", { className: "pill" }, ontology.objects.length)
+          ),
+          e("div", { className: "panel-body ontology-object-list" },
+            ontology.objects.map((object) => e(OntologyObjectCard, { key: object.id, object }))
+          )
+        ),
+        e("div", { className: "panel" },
+          e("div", { className: "panel-head" },
+            e("h2", null, "Relationships"),
+            e("span", { className: "pill" }, ontology.relationships.length)
+          ),
+          e("div", { className: "panel-body ontology-relationship-list" },
+            ontology.relationships.map((relationship) =>
+              e("article", { className: "ontology-relationship", key: `${relationship.from}-${relationship.verb}-${relationship.to}` },
+                e("strong", null, relationship.verb),
+                e("div", null,
+                  e("code", null, relationship.from),
+                  e("span", null, " -> "),
+                  e("code", null, relationship.to)
+                ),
+                e("small", null, relationship.note)
+              )
+            )
+          )
+        )
+      ),
+      e("section", { className: "panel" },
+        e("div", { className: "panel-head" },
+          e("h2", null, "Ontology Actions"),
+          e("span", { className: "pill" }, ontology.actions.length)
+        ),
+        e("div", { className: "panel-body ontology-action-grid" },
+          ontology.actions.map((action) => e(OntologyActionCard, {
+            key: action.id,
+            action,
+            disabled: !(
+              action.id === "open-workflows"
+              || action.id === "open-artifacts"
+              || action.id === "open-rows"
+              || action.id === "open-process" && firstWorkflowId
+              || action.id === "trace-output" && firstOutputLinkId
+            ),
+            onClick: () => {
+              if (action.id === "open-workflows") openWorkflows();
+              if (action.id === "open-artifacts") openArtifacts();
+              if (action.id === "open-rows") openRows();
+              if (action.id === "open-process" && firstWorkflowId) openProcess(firstWorkflowId);
+              if (action.id === "trace-output" && firstOutputLinkId) focusLink(firstOutputLinkId);
+            },
+          }))
+        )
+      )
+    );
+  }
+
+  function OntologyObjectCard({ object }) {
+    return e("article", { className: "ontology-object-card" },
+      e("div", { className: "ontology-object-head" },
+        e("strong", null, object.label),
+        e("span", { className: "pill mini" }, object.count)
+      ),
+      e("p", null, object.description),
+      e("div", { className: "ontology-fields" },
+        object.fields.map((field) => e("code", { key: field }, field))
+      )
+    );
+  }
+
+  function OntologyActionCard({ action, disabled, onClick }) {
+    return e("button", {
+      type: "button",
+      className: "ontology-action-card",
+      disabled,
+      onClick,
+    },
+      e("span", { className: "pill mini" }, action.object),
+      e("strong", null, action.label),
+      e("small", null, action.description)
+    );
+  }
+
+  function buildOntology(data) {
+    const tableRowCount = Object.values(data.tables || {}).reduce((sum, rows) => sum + rows.length, 0);
+    const inputCount = (data.links || []).reduce((sum, link) => sum + (link.edges || []).length, 0);
+    const stageCount = (data.runs || []).reduce((sum, run) => sum + (run.stages || []).length, 0);
+    const objects = [
+      {
+        id: "workflow",
+        label: "Workflow",
+        count: data.executions?.length || 0,
+        description: "One business execution grouped by workflow_run_id.",
+        fields: ["workflow_run_id", "business_date", "execution_type"],
+      },
+      {
+        id: "run",
+        label: "Run",
+        count: data.runs?.length || 0,
+        description: "A task/process execution in cp.run_log.",
+        fields: ["run_id", "pipeline_type", "dataset", "status"],
+      },
+      {
+        id: "stage",
+        label: "Stage",
+        count: stageCount,
+        description: "Restartable checkpoints owned by a run.",
+        fields: ["stage_log_id", "stage", "attempt", "status"],
+      },
+      {
+        id: "output-link",
+        label: "OutputLink",
+        count: data.links?.length || 0,
+        description: "A durable output produced by one run.",
+        fields: ["output_link_id", "consumer_run_id", "edge_type", "target_ref"],
+      },
+      {
+        id: "input-edge",
+        label: "InputEdge",
+        count: inputCount,
+        description: "A consumed raw file or upstream output used to make an output.",
+        fields: ["input_edge_id", "upstream_output_link_id", "source_file_id"],
+      },
+      {
+        id: "raw-file",
+        label: "RawFile",
+        count: data.files?.length || 0,
+        description: "Registered immutable source file identity.",
+        fields: ["file_id", "s3_raw_path", "file_md5"],
+      },
+      {
+        id: "target-row",
+        label: "TargetRow",
+        count: tableRowCount,
+        description: "Business row stamped with workflow and output identity.",
+        fields: ["row_id", "_ods_workflow_run_id", "_ods_output_link_id"],
+      },
+      {
+        id: "artifact",
+        label: "Artifact",
+        count: data.artifacts?.length || 0,
+        description: "Catalogued file/table/package/evidence asset.",
+        fields: ["artifact_id", "artifact_type", "uri", "output_link_id"],
+      },
+      {
+        id: "workflow-package",
+        label: "WorkflowPackage",
+        count: data.workflow_packages?.length || 0,
+        description: "Versioned contract, OpenLineage JSON, and transformation YAML.",
+        fields: ["workflow_package_version_id", "package_hash", "ol_hash"],
+      },
+      {
+        id: "dlq-item",
+        label: "DLQItem",
+        count: data.dlq?.length || data.dlq_rows?.length || 0,
+        description: "Quarantined payload with resolution pointers.",
+        fields: ["dlq_id", "quarantine_output_link_id", "resolved_by_output_link_id"],
+      },
+    ];
+    const relationships = [
+      { from: "Workflow", verb: "has", to: "Run", note: "workflow_run_id groups run_log rows" },
+      { from: "Run", verb: "owns", to: "Stage", note: "run_stage_log checkpoints belong to a run" },
+      { from: "Run", verb: "produces", to: "OutputLink", note: "consumer_run_id points to the producer run" },
+      { from: "OutputLink", verb: "has", to: "InputEdge", note: "input edges are stored under the output link" },
+      { from: "InputEdge", verb: "consumes", to: "OutputLink", note: "upstream_output_link_id connects output to next input" },
+      { from: "InputEdge", verb: "reads", to: "RawFile", note: "source_file_id anchors raw provenance" },
+      { from: "OutputLink", verb: "stamps", to: "TargetRow", note: "_ods_output_link_id links rows back to outputs" },
+      { from: "WorkflowPackage", verb: "binds", to: "Run", note: "runs carry workflow_package_version_id" },
+      { from: "Artifact", verb: "describes", to: "OutputLink", note: "artifact catalogue points at produced outputs" },
+      { from: "DLQItem", verb: "resolved by", to: "Run", note: "replay/resolution points at corrected run/output" },
+    ];
+    const actions = [
+      { id: "open-workflows", object: "Workflow", label: "Open workflows", description: "Review workflow health and drill into a run." },
+      { id: "open-process", object: "Workflow", label: "Open process model", description: "Show tasks, inputs, outputs, stages, and YAML." },
+      { id: "trace-output", object: "OutputLink", label: "Open control link", description: "Trace one output through its inputs and raw files." },
+      { id: "open-rows", object: "TargetRow", label: "Open target rows", description: "Inspect row history and row-level evidence." },
+      { id: "open-artifacts", object: "Artifact", label: "Open artifacts", description: "Filter catalogued files, packages, tables, and evidence bundles." },
+    ];
+    return { objects, relationships, actions };
+  }
+
+  function artifactTypeHint(type) {
+    return {
+      raw_file: "Registered input files",
+      postgres_table: "Produced target outputs",
+      workflow_package: "Versioned process contracts",
+      evidence_bundle: "Downloaded audit ZIPs",
+    }[type] || "Catalogue rows";
+  }
+
+  function downloadJson(filename, rows) {
+    downloadText(filename, JSON.stringify(rows, null, 2), "application/json");
+  }
+
+  function downloadCsv(filename, rows) {
+    if (!rows.length) {
+      downloadText(filename, "", "text/csv");
+      return;
+    }
+    const headers = Array.from(new Set(rows.flatMap((row) => Object.keys(row))));
+    const csv = [
+      headers.join(","),
+      ...rows.map((row) => headers.map((header) => csvCell(row[header])).join(",")),
+    ].join("\n");
+    downloadText(filename, csv, "text/csv");
+  }
+
+  function csvCell(value) {
+    const text = value == null
+      ? ""
+      : typeof value === "object"
+        ? JSON.stringify(value)
+        : String(value);
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+
+  function downloadText(filename, text, mimeType) {
+    const blob = new Blob([text], { type: `${mimeType};charset=utf-8` });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
   function workflowSummaries(data) {
     return (data.executions || []).map((execution) => {
       const runs = filteredRuns(data, execution.workflow_run_id);
@@ -2349,6 +3849,13 @@ if sync_to_postgres:
       runs.forEach((run) => run.file_id && sourceFileIds.add(run.file_id));
       inputEdges.forEach((edge) => edge.source_file_id && sourceFileIds.add(edge.source_file_id));
       const targetRows = workflowTargetRows(data, execution.workflow_run_id);
+      const packageIds = unique(runs.map((run) => run.workflow_package_version_id).filter(Boolean));
+      const artifactCount = (data.artifacts || []).filter((artifact) =>
+        artifact.workflow_run_id === execution.workflow_run_id
+        || artifact.output_link_id && links.some((link) => outputLinkId(link) === artifact.output_link_id)
+        || artifact.source_file_id && sourceFileIds.has(artifact.source_file_id)
+        || artifact.workflow_package_version_id && packageIds.includes(artifact.workflow_package_version_id)
+      ).length;
       const statusCounts = runs.reduce((counts, run) => {
         counts[run.status] = (counts[run.status] || 0) + 1;
         return counts;
@@ -2360,6 +3867,9 @@ if sync_to_postgres:
         outputCount: links.length,
         inputCount: inputEdges.length,
         fileCount: sourceFileIds.size,
+        artifactCount,
+        packageCount: packageIds.length,
+        contractStatus: packageIds.length === 1 ? "bound" : packageIds.length > 1 ? "multiple" : "missing",
         targetRowCount: targetRows.length,
         succeededCount: statusCounts.succeeded || 0,
         failedCount: statusCounts.failed || 0,
@@ -2372,6 +3882,47 @@ if sync_to_postgres:
         isAirflow: runs.some((run) => run.orchestrator_type === "airflow"),
       };
     });
+  }
+
+  function workflowOperationalStatus(summary) {
+    if ((summary.failedCount || 0) > 0) return "failed";
+    if ((summary.runningCount || 0) > 0) return "running";
+    if ((summary.runCount || 0) > 0 && (summary.succeededCount || 0) === summary.runCount) return "finished";
+    return "mixed";
+  }
+
+  function workflowStatusCounts(summaries) {
+    return summaries.reduce((counts, summary) => {
+      const status = workflowOperationalStatus(summary);
+      counts[status] = (counts[status] || 0) + 1;
+      return counts;
+    }, { running: 0, failed: 0, finished: 0, mixed: 0 });
+  }
+
+  function filterWorkflowSummaries(summaries, filters) {
+    const query = String(filters.search || "").trim().toLowerCase();
+    return summaries.filter((summary) => {
+      if (filters.status !== "all" && workflowOperationalStatus(summary) !== filters.status) return false;
+      if (filters.executionType !== "all" && summary.execution_type !== filters.executionType) return false;
+      if (filters.businessDate !== "all" && summary.business_date !== filters.businessDate) return false;
+      if (filters.dataset !== "all" && !(summary.datasets || []).includes(filters.dataset)) return false;
+      if (!query) return true;
+      const haystack = [
+        summary.workflow_run_id,
+        summary.description,
+        summary.execution_type,
+        summary.business_date,
+        ...(summary.datasets || []),
+        ...(summary.pipelineTypes || []),
+        ...(summary.dagIds || []),
+        ...(summary.orchestratorTypes || []),
+      ].filter(Boolean).join(" ").toLowerCase();
+      return haystack.includes(query);
+    }).sort((a, b) =>
+      String(b.business_date || "").localeCompare(String(a.business_date || ""))
+      || String(b.started_at || "").localeCompare(String(a.started_at || ""))
+      || String(a.workflow_run_id || "").localeCompare(String(b.workflow_run_id || ""))
+    );
   }
 
   function workflowDatasetRoles(execution, runs) {
@@ -2626,33 +4177,14 @@ if sync_to_postgres:
       setSelectedRunId,
       focusedLinkId,
       setFocusedLinkId,
+      openProcess,
     } = props;
     const runs = filteredRuns(data, selectedExecutionId);
     const runLinks = selectedRun ? data.linksByRun[selectedRun.run_id] || [] : [];
     const focusedTrace = focusedLinkId ? data.traces[focusedLinkId] || [] : [];
 
     return e(React.Fragment, null,
-      e(ExecutionStrip, {
-        data,
-        selectedExecutionId,
-        setSelectedExecutionId,
-      }),
       e("div", { className: "toolbar" },
-        e(SelectField, {
-          label: "Execution",
-          value: selectedExecutionId,
-          onChange: (value) => {
-            setSelectedExecutionId(value);
-            setFocusedLinkId("");
-          },
-          options: [
-            ["all", "All executions"],
-            ...data.executions.map((execution) => [
-              execution.workflow_run_id,
-              `${execution.business_date} · ${execution.execution_type} · ${shortId(execution.workflow_run_id)}`,
-            ]),
-          ],
-        }),
         e(SelectField, {
           label: "Run",
           value: selectedRunId,
@@ -2662,7 +4194,7 @@ if sync_to_postgres:
           },
           options: runs.map((run) => [
             run.run_id,
-            `${run.business_date} · ${run.pipeline_type} / ${run.dataset} · ${shortId(run.run_id)}`,
+            `${run.business_date} Â· ${run.pipeline_type} / ${run.dataset} Â· ${shortId(run.run_id)}`,
           ]),
         })
       ),
@@ -2709,6 +4241,7 @@ if sync_to_postgres:
                   link,
                   focused: focusedLinkId === outputLinkId(link),
                   onFocus: () => setFocusedLinkId(outputLinkId(link)),
+                  onOpenProcess: openProcess,
                 }))
               : e("div", { className: "empty" }, "No links for this run")
           )
@@ -2750,22 +4283,6 @@ if sync_to_postgres:
       .sort(compareWorkflowRuns);
 
     return e(React.Fragment, null,
-      e(ExecutionStrip, {
-        data,
-        selectedExecutionId: execution?.workflow_run_id,
-        setSelectedExecutionId,
-      }),
-      e("div", { className: "toolbar" },
-        e(SelectField, {
-          label: "Execution To Explain",
-          value: execution?.workflow_run_id || "",
-          onChange: setSelectedExecutionId,
-          options: data.executions.map((item) => [
-            item.workflow_run_id,
-            `${item.business_date} - ${item.execution_type} - ${shortId(item.workflow_run_id)}`,
-          ]),
-        })
-      ),
       e("section", { className: "metadata-intro panel" },
         e("div", { className: "panel-head" },
           e("h2", null, "How To Read This Execution"),
@@ -2949,35 +4466,44 @@ if sync_to_postgres:
     );
   }
 
-  function LinkCard({ data, link, focused, onFocus }) {
+  function LinkCard({ data, link, focused, onFocus, onOpenProcess }) {
     const linkId = outputLinkId(link);
     const run = data.runById[link.consumer_run_id];
     const execution = data.executionByWorkflow[link.workflow_run_id || run?.workflow_run_id];
     const trace = data.traces[linkId] || [];
     const rawPaths = unique(trace.map((hop) => hop.raw_s3_path).filter(Boolean));
-    return e("button", {
-      type: "button",
+    return e("article", {
       className: `link-card ${focused ? "focused" : ""}`,
-      onClick: onFocus,
     },
-      e("div", { className: "link-title" },
-        e("strong", null, link.edge_type),
-        e("span", { className: `pill ${execution?.execution_type === "refeed" ? "amber" : ""}` },
-          execution?.execution_type || "link"
+      e("button", { type: "button", className: "link-card-main", onClick: onFocus },
+        e("div", { className: "link-title" },
+          e("strong", null, link.edge_type),
+          e("span", { className: `pill ${execution?.execution_type === "refeed" ? "amber" : ""}` },
+            execution?.execution_type || "link"
+          )
+        ),
+        e("div", { className: "edge" }, e("span", null, "output_link_id"), e("code", null, linkId)),
+        e("div", { className: "edge" }, e("span", null, "target"), e("code", null, link.target_ref?.path || "-")),
+        e("div", { className: "edge" }, e("span", null, "hash"), e("code", null, link.target_ref?.content_hash || "-")),
+        e("div", { className: "edge" }, e("span", null, "records"), e("code", null, link.record_count)),
+        e("div", { className: "edge-list" },
+          link.edges.map((edge) => e("div", { className: "edge", key: inputEdgeId(edge) },
+            e("span", null, edge.edge_type),
+            e("code", null, upstreamOutputLinkId(edge) || edge.source_file_id || "-")
+          ))
+        ),
+        rawPaths.length > 0 && e("div", { className: "raw-list" },
+          rawPaths.map((path) => e("span", { className: "raw-chip", key: path }, path))
         )
       ),
-      e("div", { className: "edge" }, e("span", null, "output_link_id"), e("code", null, linkId)),
-      e("div", { className: "edge" }, e("span", null, "target"), e("code", null, link.target_ref?.path || "-")),
-      e("div", { className: "edge" }, e("span", null, "hash"), e("code", null, link.target_ref?.content_hash || "-")),
-      e("div", { className: "edge" }, e("span", null, "records"), e("code", null, link.record_count)),
-      e("div", { className: "edge-list" },
-        link.edges.map((edge) => e("div", { className: "edge", key: inputEdgeId(edge) },
-          e("span", null, edge.edge_type),
-          e("code", null, upstreamOutputLinkId(edge) || edge.source_file_id || "-")
-        ))
-      ),
-      rawPaths.length > 0 && e("div", { className: "raw-list" },
-        rawPaths.map((path) => e("span", { className: "raw-chip", key: path }, path))
+      e("div", { className: "link-card-actions" },
+        (execution?.workflow_run_id || run?.workflow_run_id)
+          ? e("button", {
+              type: "button",
+              className: "small-action",
+              onClick: () => onOpenProcess?.(execution?.workflow_run_id || run?.workflow_run_id),
+            }, "Open process model")
+          : e("span", { className: "muted-text" }, "No workflow id for process model")
       )
     );
   }
@@ -3013,8 +4539,17 @@ if sync_to_postgres:
 
   function FlowTab({ data, selectedExecutionId, setSelectedExecutionId, flowScope, setFlowScope, focusRun }) {
     const scopeId = flowScope === "selected" ? selectedExecutionId : "all";
+    const execution = data.executionByWorkflow[selectedExecutionId] || null;
     const graph = buildFlow(data, scopeId);
     const flowKey = `${scopeId}-${graph.nodes.length}-${graph.edges.length}`;
+    const layoutKey = `ods-flow-layout:${scopeId}`;
+    const flowInstanceRef = React.useRef(null);
+    const savedLayout = React.useMemo(() => loadFlowLayout(layoutKey), [layoutKey, flowKey]);
+    const flowNodes = React.useMemo(() => applyFlowLayout(graph.nodes, savedLayout), [graph.nodes, savedLayout]);
+    const saveCurrentLayout = React.useCallback(() => {
+      const nodes = flowInstanceRef.current?.getNodes ? flowInstanceRef.current.getNodes() : flowNodes;
+      saveFlowLayout(layoutKey, nodes);
+    }, [layoutKey, flowNodes]);
     return e(React.Fragment, null,
       e("div", { className: "toolbar" },
         e(SelectField, {
@@ -3023,15 +4558,10 @@ if sync_to_postgres:
           onChange: setFlowScope,
           options: [["overview", "Scenario overview"], ["selected", "Selected execution"]],
         }),
-        e(SelectField, {
-          label: "Execution",
-          value: selectedExecutionId,
-          onChange: setSelectedExecutionId,
-          options: data.executions.map((execution) => [
-            execution.workflow_run_id,
-            `${execution.business_date} · ${execution.execution_type}`,
-          ]),
-        })
+        flowScope === "selected" && execution && e("div", { className: "diagram-note" },
+          e("strong", null, "Showing one workflow"),
+          e("span", null, `${execution.business_date} - ${execution.execution_type} - ${shortId(execution.workflow_run_id)}`)
+        )
       ),
       e("section", { className: "flow-layout" },
         e("div", { className: "flow-wrap" },
@@ -3039,7 +4569,7 @@ if sync_to_postgres:
             ? e(ReactFlowProvider, null,
                 e(Flow, {
                   key: flowKey,
-                  defaultNodes: graph.nodes,
+                  defaultNodes: flowNodes,
                   defaultEdges: graph.edges,
                   fitView: true,
                   fitViewOptions: { padding: 0.25 },
@@ -3050,7 +4580,11 @@ if sync_to_postgres:
                   panOnScroll: true,
                   zoomOnScroll: true,
                   zoomOnPinch: true,
-                  onNodeDoubleClick: (_event, node) => focusRun(node.id),
+                  onInit: (instance) => {
+                    flowInstanceRef.current = instance;
+                  },
+                  onNodeDragStop: saveCurrentLayout,
+                  onNodeDoubleClick: (_event, node) => focusRun(node.data?.runId || node.id),
                   minZoom: 0.2,
                   maxZoom: 1.8,
                 },
@@ -3063,7 +4597,7 @@ if sync_to_postgres:
         ),
         e("aside", { className: "flow-side panel" },
           e("div", { className: "panel-head" },
-            e("h2", null, "Edges"),
+            e("h2", null, flowScope === "selected" ? "Edges in this workflow" : "Edges"),
             e("span", { className: "pill" }, graph.edgeDetails.length)
           ),
           e("div", { className: "panel-body edge-detail-list" },
@@ -3076,7 +4610,7 @@ if sync_to_postgres:
               e("span", { className: `pill mini ${edge.executionType === "refeed" ? "amber" : "green"}` }, edge.businessDate),
               e("strong", null, edge.label),
               e("code", null, `${edge.source} -> ${edge.target}`),
-              e("small", null, `${edge.edgeType} · ${edge.recordCount} rows`)
+              e("small", null, `${edge.edgeType} Â· ${edge.recordCount} rows`)
             ))
           )
         )
@@ -3096,17 +4630,51 @@ if sync_to_postgres:
     };
     const executionIndex = Object.fromEntries(data.executions.map((execution, i) => [execution.workflow_run_id, i]));
 
-    const nodes = runs.map((run) => {
+    const runPositions = {};
+    const nodes = [];
+    const edges = [];
+    const edgeDetails = [];
+    const visibleLinks = (data.links || []).filter((link) => runSet.has(link.consumer_run_id));
+    const runLevels = Object.fromEntries(runs.map((run) => [run.run_id, 0]));
+    for (let i = 0; i < runs.length; i += 1) {
+      visibleLinks.forEach((link) => {
+        (link.edges || []).forEach((edge) => {
+          if (!edge.upstream_run_id || !runSet.has(edge.upstream_run_id)) return;
+          runLevels[link.consumer_run_id] = Math.max(
+            runLevels[link.consumer_run_id] || 0,
+            (runLevels[edge.upstream_run_id] || 0) + 1
+          );
+        });
+      });
+    }
+    const stageGap = 460;
+    const branchGap = 460;
+    const executionGap = 720;
+    const inputLaneOffset = 0;
+    const processLaneOffset = 160;
+    const outputLaneOffset = 305;
+    const siblingGap = 285;
+
+    runs.forEach((run) => {
       const execution = data.executionByWorkflow[run.workflow_run_id];
-      const x = (order[run.pipeline_type] ?? 0) * 320;
-      const y = selectedExecutionId === "all"
-        ? (executionIndex[run.workflow_run_id] || 0) * 360 + (datasetOrder[run.dataset] || 0) * 72
-        : (datasetOrder[run.dataset] || 0) * 145;
-      return {
-        id: run.run_id,
+      const stage = order[run.pipeline_type] ?? 0;
+      const branch = datasetOrder[run.dataset] ?? 0;
+      const executionOffset = selectedExecutionId === "all"
+        ? (executionIndex[run.workflow_run_id] || 0) * executionGap
+        : 0;
+      const stageTop = (runLevels[run.run_id] || stage) * stageGap;
+      const x = executionOffset + branch * branchGap;
+      const y = stageTop + processLaneOffset;
+      runPositions[run.run_id] = { x, y, stageTop };
+      nodes.push({
+        id: `run:${run.run_id}`,
         position: { x, y },
+        sourcePosition: "bottom",
+        targetPosition: "top",
         data: {
+          runId: run.run_id,
           label: e("div", { className: "flow-node" },
+            e("span", { className: "pill mini" }, "run_log"),
             e("strong", null, `${run.pipeline_type} / ${run.dataset}`),
             e("span", { className: `pill mini ${execution?.execution_type === "refeed" ? "amber" : "green"}` },
               `${run.business_date} ${execution?.execution_type || ""}`
@@ -3127,44 +4695,216 @@ if sync_to_postgres:
           width: 270,
           background: "#ffffff",
         },
-      };
+      });
     });
 
-    const edges = [];
-    const edgeDetails = [];
-    data.links.forEach((link) => {
-      if (!runSet.has(link.consumer_run_id)) return;
+    visibleLinks.forEach((link) => {
       const targetRun = data.runById[link.consumer_run_id];
+      const runPosition = runPositions[link.consumer_run_id] || { x: 0, y: 0 };
       const execution = data.executionByWorkflow[link.workflow_run_id || targetRun?.workflow_run_id];
-      link.edges.forEach((edge) => {
-        if (!edge.upstream_run_id || !runSet.has(edge.upstream_run_id)) return;
-        const sourceRun = data.runById[edge.upstream_run_id];
-        edges.push({
-          id: inputEdgeId(edge),
-          source: edge.upstream_run_id,
-          target: link.consumer_run_id,
-          label: "",
-          animated: data.executionByWorkflow[link.workflow_run_id]?.execution_type === "refeed",
-          style: {
-            stroke: link.edge_type === "canonical_to_sink" ? "#2f7d59" : "#2364aa",
-            strokeWidth: execution?.execution_type === "refeed" ? 3 : 2,
+      const linkId = outputLinkId(link) || `link:${link.consumer_run_id}:${link.edge_type}`;
+      const runLinks = data.linksByRun[link.consumer_run_id] || [link];
+      const outputIndex = Math.max(0, runLinks.findIndex((candidate) => outputLinkId(candidate) === outputLinkId(link)));
+      const outputOffset = (outputIndex - (runLinks.length - 1) / 2) * siblingGap;
+      const outputNodeId = `output:${linkId}`;
+      const outputX = runPosition.x + outputOffset;
+      nodes.push({
+        id: outputNodeId,
+        position: { x: outputX, y: runPosition.stageTop + outputLaneOffset },
+        sourcePosition: "bottom",
+        targetPosition: "top",
+        data: {
+          runId: link.consumer_run_id,
+          label: e("div", { className: "flow-node" },
+            e("span", { className: "pill mini green" }, "output_link"),
+            e("strong", null, link.edge_type || "output"),
+            e("code", null, shortId(linkId)),
+            e("div", { className: "meta" },
+              e("span", null, `${link.record_count ?? "-"} rows`),
+              e("span", null, link.target_ref?.table || link.target_ref?.path || link.sink_type || "target")
+            )
+          ),
+        },
+        style: {
+          border: "1px solid #73a987",
+          borderRadius: 8,
+          padding: 9,
+          width: 230,
+          background: "#f3fbf6",
+        },
+      });
+      edges.push({
+        id: `run-output:${linkId}`,
+        source: `run:${link.consumer_run_id}`,
+        target: outputNodeId,
+        label: "",
+        style: { stroke: "#669a75", strokeWidth: 2 },
+        markerEnd: { type: "arrowclosed", color: "#669a75" },
+        type: "smoothstep",
+      });
+
+      const inputEdges = link.edges || [];
+      inputEdges.forEach((edge, inputIndex) => {
+        const edgeId = inputEdgeId(edge) || `${linkId}:input:${inputIndex}`;
+        const upstreamId = upstreamOutputLinkId(edge);
+        const inputOffset = (inputIndex - (inputEdges.length - 1) / 2) * siblingGap;
+        const inputNodeId = `input:${edgeId}`;
+        const sourceFileId = edge.source_file_id || "";
+        const upstreamLink = upstreamId ? data.linkById[upstreamId] : null;
+        const upstreamRunPosition = upstreamLink ? runPositions[upstreamLink.consumer_run_id] : null;
+        const upstreamRunLinks = upstreamLink ? data.linksByRun[upstreamLink.consumer_run_id] || [upstreamLink] : [];
+        const upstreamOutputIndex = upstreamLink
+          ? Math.max(0, upstreamRunLinks.findIndex((candidate) => outputLinkId(candidate) === upstreamId))
+          : 0;
+        const upstreamOutputOffset = upstreamLink
+          ? (upstreamOutputIndex - (upstreamRunLinks.length - 1) / 2) * siblingGap
+          : 0;
+        const inputX = upstreamId && upstreamRunPosition
+          ? upstreamRunPosition.x + upstreamOutputOffset
+          : runPosition.x + inputOffset;
+        nodes.push({
+          id: inputNodeId,
+          position: { x: inputX, y: runPosition.stageTop + inputLaneOffset },
+          sourcePosition: "bottom",
+          targetPosition: "top",
+          data: {
+            runId: link.consumer_run_id,
+            label: e("div", { className: "flow-node" },
+              e("span", { className: "pill mini amber" }, "input_edge"),
+              e("strong", null, sourceFileId ? "raw file input" : "upstream output input"),
+              e("code", null, shortId(edgeId)),
+              e("div", { className: "meta" },
+                e("span", null, sourceFileId ? shortId(sourceFileId) : shortId(upstreamId)),
+                e("span", null, upstreamLink?.edge_type || edge.edge_type || "input")
+              )
+            ),
           },
+          style: {
+            border: "1px solid #d19a44",
+            borderRadius: 8,
+            padding: 9,
+            width: 230,
+            background: "#fff9ed",
+          },
+        });
+        edges.push({
+          id: `input-run:${edgeId}`,
+          source: inputNodeId,
+          target: `run:${link.consumer_run_id}`,
+          label: "",
+          style: { stroke: "#ba8840", strokeWidth: 2 },
+          markerEnd: { type: "arrowclosed", color: "#ba8840" },
           type: "smoothstep",
         });
+        if (upstreamId && runSet.has(edge.upstream_run_id) && data.linkById[upstreamId]) {
+          const stroke = link.edge_type === "canonical_to_sink" ? "#2f7d59" : "#2364aa";
+          edges.push({
+            id: `output-input:${edgeId}`,
+            source: `output:${upstreamId}`,
+            target: inputNodeId,
+            label: "",
+            animated: data.executionByWorkflow[link.workflow_run_id]?.execution_type === "refeed",
+            style: {
+              stroke,
+              strokeWidth: execution?.execution_type === "refeed" ? 3 : 2,
+            },
+            markerEnd: { type: "arrowclosed", color: stroke },
+            type: "smoothstep",
+          });
+        }
+        if (!edge.upstream_run_id || !runSet.has(edge.upstream_run_id)) return;
+        const sourceRun = data.runById[edge.upstream_run_id];
         edgeDetails.push({
-          id: inputEdgeId(edge),
+          id: edgeId,
           targetId: link.consumer_run_id,
           businessDate: targetRun?.business_date || execution?.business_date || "-",
           executionType: execution?.execution_type || "normal",
-          source: `${sourceRun?.pipeline_type || "upstream"} / ${sourceRun?.dataset || shortId(edge.upstream_run_id)}`,
-          target: `${targetRun?.pipeline_type || "target"} / ${targetRun?.dataset || shortId(link.consumer_run_id)}`,
-          label: `${sourceRun?.dataset || "upstream"} -> ${targetRun?.dataset || "target"}`,
+          source: `output_link ${shortId(upstreamId)} (${sourceRun?.pipeline_type || "upstream"} / ${sourceRun?.dataset || shortId(edge.upstream_run_id)})`,
+          target: `input_edge ${shortId(edgeId)} (${targetRun?.pipeline_type || "target"} / ${targetRun?.dataset || shortId(link.consumer_run_id)})`,
+          label: `${sourceRun?.dataset || "upstream"} output -> ${targetRun?.dataset || "target"} input`,
           edgeType: link.edge_type,
           recordCount: edge.record_count,
         });
       });
     });
+
+    runs
+      .filter((run) => (run.pipeline_type || "").startsWith("reconciliation_"))
+      .forEach((run) => {
+        const hasReconciliationInputEdge = (data.linksByRun[run.run_id] || []).some((link) =>
+          (link.edges || []).some((edge) => edge.edge_type === "reconciliation_check")
+        );
+        if (hasReconciliationInputEdge) return;
+        const payload = run.orchestrator_payload || {};
+        const sourceRunId = payload?.payload?.source_run_id || payload?.source_run_id;
+        if (!sourceRunId || !runSet.has(sourceRunId) || !runPositions[sourceRunId] || !runPositions[run.run_id]) return;
+        const sourceRun = data.runById[sourceRunId];
+        const targetRun = run;
+        const edgeId = `reconciliation-check:${sourceRunId}:${run.run_id}`;
+        edges.push({
+          id: edgeId,
+          source: `run:${sourceRunId}`,
+          target: `run:${run.run_id}`,
+          label: "checks",
+          animated: false,
+          style: {
+            stroke: "#7b4bc9",
+            strokeWidth: 2,
+            strokeDasharray: "7 5",
+          },
+          markerEnd: { type: "arrowclosed", color: "#7b4bc9" },
+          type: "smoothstep",
+        });
+        edgeDetails.push({
+          id: edgeId,
+          targetId: run.run_id,
+          businessDate: targetRun.business_date || "-",
+          executionType: data.executionByWorkflow[targetRun.workflow_run_id]?.execution_type || "normal",
+          source: `run ${shortId(sourceRunId)} (${sourceRun?.pipeline_type || "source"} / ${sourceRun?.dataset || ""})`,
+          target: `run ${shortId(run.run_id)} (${targetRun.pipeline_type} / ${targetRun.dataset})`,
+          label: "run -> reconciliation task",
+          edgeType: "reconciliation_check",
+          recordCount: run.record_count_in ?? run.record_count_out ?? "-",
+        });
+      });
     return { nodes, edges, edgeDetails };
+  }
+
+  function loadFlowLayout(layoutKey) {
+    try {
+      const raw = window.localStorage?.getItem(layoutKey);
+      return raw ? JSON.parse(raw) : {};
+    } catch (err) {
+      return {};
+    }
+  }
+
+  function applyFlowLayout(nodes, savedLayout) {
+    const positions = savedLayout?.positions || {};
+    return nodes.map((node) => {
+      const position = positions[node.id];
+      if (!position || typeof position.x !== "number" || typeof position.y !== "number") return node;
+      return { ...node, position: { x: position.x, y: position.y } };
+    });
+  }
+
+  function saveFlowLayout(layoutKey, nodes) {
+    try {
+      const positions = {};
+      (nodes || []).forEach((node) => {
+        if (!node?.id || !node.position) return;
+        positions[node.id] = {
+          x: Math.round(node.position.x),
+          y: Math.round(node.position.y),
+        };
+      });
+      window.localStorage?.setItem(layoutKey, JSON.stringify({
+        savedAt: new Date().toISOString(),
+        positions,
+      }));
+    } catch (err) {
+      // Layout persistence is a convenience feature; rendering should continue if storage is unavailable.
+    }
   }
 
   function AirflowDagTab({ data, selectedExecutionId, setSelectedExecutionId }) {
@@ -3472,20 +5212,62 @@ if sync_to_postgres:
     const buckets = {};
     runs.forEach((run) => {
       let key = run.pipeline_type;
+      if ((run.pipeline_type || "").startsWith("reconciliation_")) {
+        if (run.pipeline_type === "reconciliation_ingest") {
+          key = "reconciliation_ingestion";
+        } else if (run.pipeline_type === "reconciliation_canonicalize_to_silver") {
+          key = "reconciliation_canonicalization";
+        } else if (run.pipeline_type === "reconciliation_merge_customer_transaction") {
+          key = "reconciliation_merge";
+        } else if (run.pipeline_type === "reconciliation_sink_link") {
+          key = run.dataset === "customer_transaction_daily"
+            ? "reconciliation_sink_aggregate"
+            : "reconciliation_sink_detail";
+        } else if (run.pipeline_type === "reconciliation_aggregate_customer_daily") {
+          key = "reconciliation_aggregation";
+        } else if (run.pipeline_type === "reconciliation_workflow") {
+          key = "reconciliation_workflow";
+        } else {
+          key = "reconciliation_other";
+        }
+      }
       if (run.pipeline_type === "sink") {
         key = run.dataset === "customer_transaction_daily" ? "sink_aggregate" : "sink_detail";
       }
       if (!buckets[key]) buckets[key] = [];
       buckets[key].push(run);
     });
-    const orderedKeys = ["ingestion", "canonicalization", "merge", "sink_detail", "aggregation", "sink_aggregate"];
+    const orderedKeys = [
+      "ingestion",
+      "reconciliation_ingestion",
+      "canonicalization",
+      "reconciliation_canonicalization",
+      "merge",
+      "reconciliation_merge",
+      "sink_detail",
+      "reconciliation_sink_detail",
+      "aggregation",
+      "reconciliation_aggregation",
+      "sink_aggregate",
+      "reconciliation_sink_aggregate",
+      "reconciliation_workflow",
+      "reconciliation_other",
+    ];
     const labels = {
       ingestion: ["Raw file ingestion", "Customer and transaction can arrive independently."],
+      reconciliation_ingestion: ["Ingestion reconciliation", "Checks raw rows were accounted for after ingestion."],
       canonicalization: ["Canonicalization / silver", "Each file is validated and transformed independently."],
+      reconciliation_canonicalization: ["Canonicalization reconciliation", "Checks curated rows were accounted for after canonical data is written."],
       merge: ["Merge", "Parallel inputs converge into customer_transaction."],
+      reconciliation_merge: ["Merge reconciliation", "Checks merged canonical output after the join completes."],
       sink_detail: ["Detail target write", "The merged detail rows are written and stamped."],
+      reconciliation_sink_detail: ["Detail sink reconciliation", "Checks target rows after the detail sink write."],
       aggregation: ["Aggregation", "The detail output is summarized."],
+      reconciliation_aggregation: ["Aggregation reconciliation", "Checks aggregate counts after the aggregate output is written."],
       sink_aggregate: ["Aggregate target write", "The aggregate rows are written and stamped."],
+      reconciliation_sink_aggregate: ["Aggregate sink reconciliation", "Checks target rows after the aggregate sink write."],
+      reconciliation_workflow: ["Workflow reconciliation", "Final fact-spine check after the workflow outputs are written."],
+      reconciliation_other: ["Other reconciliation", "Additional presentation-visible checks copied from reconciliation_log."],
     };
     return orderedKeys
       .filter((key) => buckets[key]?.length)
@@ -3738,6 +5520,7 @@ if sync_to_postgres:
           links.length
             ? links.map((link, index) => e(ProcessOutputCard, {
                 key: outputLinkId(link),
+                data,
                 run,
                 link,
                 label: processStepLabel(2, index, outputCount),
@@ -3799,8 +5582,12 @@ if sync_to_postgres:
     );
   }
 
-  function ProcessOutputCard({ run, link, label, onClick }) {
+  function ProcessOutputCard({ data, run, link, label, onClick }) {
     const linkId = outputLinkId(link);
+    const workflowPackage = run.workflow_package_version_id
+      ? data.workflowPackageById[run.workflow_package_version_id]
+      : null;
+    const yaml = workflowPackage?.canonical_package?.transformation_yamls?.[link.transform_version] || "";
     return e("button", { className: "process-meta-card process-output-card", type: "button", onClick },
       e("div", { className: "process-card-title" },
         e("span", null, `${label} output_link`),
@@ -3816,10 +5603,17 @@ if sync_to_postgres:
         e(DiagramFact, { label: "output_link_id", value: shortId(linkId), stored: true }),
         e(DiagramFact, { label: "consumer_run_id", value: shortId(run.run_id), stored: true }),
         e(DiagramFact, { label: "edge_type", value: link.edge_type || "-", stored: true }),
+        e(DiagramFact, { label: "transform_version", value: link.transform_version || "-", stored: true }),
         e(DiagramFact, { label: "target_ref.path", value: link.target_ref?.path || "-", stored: true }),
         e(DiagramFact, { label: "record_count", value: link.record_count ?? "-", stored: true }),
         e(DiagramFact, { label: "target_ref.content_hash", value: shortId(link.target_ref?.content_hash), stored: true })
-      )
+      ),
+      yaml
+        ? e("div", { className: "process-yaml-block" },
+            e("small", { className: "muted-text" }, "transformation.yml"),
+            e("pre", { className: "process-yaml-preview" }, e("code", null, yaml))
+          )
+        : e("small", { className: "muted-text" }, "No transformation YAML found for this transform_version")
     );
   }
 
@@ -4192,6 +5986,7 @@ if sync_to_postgres:
     focusLink,
   }) {
     const [selectedTargetRowKey, setSelectedTargetRowKey] = React.useState("");
+    const [rowViewMode, setRowViewMode] = React.useState("current");
     const tableNames = Object.keys(data.tables || {});
     const allTableRows = data.tables[selectedTable] || [];
     const sortOptions = targetRowSortOptions(allTableRows);
@@ -4200,6 +5995,10 @@ if sync_to_postgres:
       if (selectedRowsWorkflowId !== "all" && row._ods_workflow_run_id !== selectedRowsWorkflowId) return false;
       if (selectedDate === "all") return true;
       return row.payload?.business_date === selectedDate;
+    }).filter((row) => {
+      if (rowViewMode === "history") return true;
+      const updateInfo = rowVersions[targetRowKey(selectedTable, row)];
+      return updateInfo?.status !== "superseded";
     }).slice().sort((a, b) => compareTargetRows(a, b, targetRowSort));
     const selectedTargetRow = rows.find((row) => targetRowKey(selectedTable, row) === selectedTargetRowKey) || null;
     const workflowCounts = rows.reduce((counts, row) => {
@@ -4235,6 +6034,15 @@ if sync_to_postgres:
           options: [["all", "All dates"], ...(data.scenario?.business_dates || []).map((date) => [date, date])],
         }),
         e(SelectField, {
+          label: "Row View",
+          value: rowViewMode,
+          onChange: setRowViewMode,
+          options: [
+            ["current", "Current rows only"],
+            ["history", "Current + history"],
+          ],
+        }),
+        e(SelectField, {
           label: "Order By",
           value: targetRowSort,
           onChange: setTargetRowSort,
@@ -4243,7 +6051,7 @@ if sync_to_postgres:
       ),
       e("section", { className: "target-row-summary" },
         e("strong", null, `${rows.length} target rows`),
-        e("span", null, `from ${Object.keys(workflowCounts).length} producer workflow(s)`),
+        e("span", null, `${rowViewMode === "current" ? "current business view" : "including superseded history"} from ${Object.keys(workflowCounts).length} producer workflow(s)`),
         Object.entries(workflowCounts).map(([workflowId, count]) => {
           const execution = data.executionByWorkflow[workflowId];
           return e("span", { className: "pill mini", key: workflowId },
@@ -4340,10 +6148,17 @@ if sync_to_postgres:
     const link = data.linkById[linkId];
     const producerRun = link ? data.runById[link.consumer_run_id] : null;
     const execution = data.executionByWorkflow[row._ods_workflow_run_id];
+    const workflowPackage = producerRun?.workflow_package_version_id
+      ? data.workflowPackageById[producerRun.workflow_package_version_id]
+      : null;
+    const transformationYaml = workflowPackage?.canonical_package?.transformation_yamls?.[link?.transform_version] || "";
     const trace = data.traces[linkId] || [];
     const rawPaths = unique(trace.map((hop) => hop.raw_s3_path).filter(Boolean));
     const directEdges = link?.edges || [];
     const historyRows = targetRowHistoryRows(tableRows, row);
+    const evidenceUrl = `./api/evidence?schema=ods&table=${encodeURIComponent(tableName)}&row_id=${encodeURIComponent(row.row_id)}`;
+    const reportUrl = `./api/evidence-report?schema=ods&table=${encodeURIComponent(tableName)}&row_id=${encodeURIComponent(row.row_id)}`;
+    const exportUrl = `./api/evidence-export?schema=ods&table=${encodeURIComponent(tableName)}&row_id=${encodeURIComponent(row.row_id)}`;
 
     return e("section", { className: "panel target-lineage-panel" },
       e("div", { className: "panel-head" },
@@ -4356,7 +6171,10 @@ if sync_to_postgres:
           e("span", { className: "pill mini green" }, `output_link ${shortId(linkId)}`),
           e("span", { className: "pill mini" }, `workflow ${shortId(row._ods_workflow_run_id)}`),
           e("button", { type: "button", className: "small-action", onClick: () => openWorkflow(row._ods_workflow_run_id) }, "Open workflow"),
-          e("button", { type: "button", className: "small-action", onClick: () => focusLink(linkId) }, "Open control links")
+          e("button", { type: "button", className: "small-action", onClick: () => focusLink(linkId) }, "Open control links"),
+          e("a", { className: "small-action", href: reportUrl, target: "_blank", rel: "noreferrer" }, "Auditor report"),
+          e("a", { className: "small-action", href: exportUrl }, "Export bundle"),
+          e("a", { className: "small-action", href: evidenceUrl, target: "_blank", rel: "noreferrer" }, "Auditor evidence JSON")
         )
       ),
       e("div", { className: "target-lineage-section target-history-section" },
@@ -4404,6 +6222,14 @@ if sync_to_postgres:
               }))
             )
           : e("div", { className: "empty" }, "No input edges recorded for this output")
+      ),
+      e("div", { className: "target-lineage-section" },
+        e("h3", null, "Transformation YAML"),
+        transformationYaml
+          ? e("pre", { className: "template-code transformation-preview" },
+              e("code", null, transformationYaml)
+            )
+          : e("div", { className: "empty" }, "No transformation YAML found for this output transform_version")
       ),
       e("div", { className: "target-lineage-section" },
         e("h3", null, "Raw Files In Trace"),
@@ -4765,7 +6591,7 @@ if sync_to_postgres:
       ),
       e("div", { className: "panel-body diagnostics-body" },
         e("p", { className: "diagnostics-intro" },
-          "This dashboard renders from a static JSON snapshot and never queries Postgres. ",
+          "The default dashboard source is live Postgres through the local dashboard server. ",
           "The functions below are the read-side support helpers an operator runs directly ",
           "against the control plane to reproduce what each tab shows."
         ),

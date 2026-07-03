@@ -6,6 +6,8 @@ one — see dlq.replay for the single sanctioned mint of a fresh execution id.
 """
 from psycopg.types.json import Jsonb
 
+from control import artifacts
+
 # Sentinel so callers can set error explicitly to None without it being treated
 # as "leave unchanged" (the SQL whitelist only patches `error` when the key is
 # present in the jsonb).
@@ -23,6 +25,20 @@ def register_file(conn, *, s3_raw_path, file_md5, business_date, domain, dataset
         "SELECT cp.register_file(%s,%s,%s,%s,%s)",
         [s3_raw_path, file_md5, business_date, domain, dataset],
     ).fetchone()[0]
+    artifacts.register(
+        conn,
+        artifact_type="raw_file",
+        artifact_role="source_file",
+        domain=domain,
+        dataset=dataset,
+        business_date=business_date,
+        uri=s3_raw_path,
+        content_hash=file_md5,
+        storage_state="registered",
+        source_file_id=str(file_id),
+        metadata={"file_catalogue": True},
+        commit=False,
+    )
     if commit:
         conn.commit()
     return str(file_id)

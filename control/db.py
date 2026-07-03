@@ -8,4 +8,5 @@ def connect():
         dbname=os.getenv("ODS_CP_DB", "ods_cp"),
         user=os.getenv("ODS_CP_USER", "ods"),
         password=os.getenv("ODS_CP_PASSWORD", "ods"),
+        connect_timeout=int(os.getenv("ODS_CP_CONNECT_TIMEOUT", "5")),
     )

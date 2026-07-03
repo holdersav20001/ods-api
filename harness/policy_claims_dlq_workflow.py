@@ -43,6 +43,7 @@ from typing import Any
 from control import dlq, lineage, recon, runs, schema, stages, visibility
 from control.db import connect
 from harness.snapshot import export_workflow_snapshot
+from harness.workflow_contracts import register_contract, transformation_yaml
 
 
 # DISTINCT domain (NOT plain 'insurance') so this workflow's DOMAIN-SCOPED reset
@@ -67,6 +68,8 @@ DETAIL_TARGET = f"ods.{DETAIL_DATASET}"
 AGG_TARGET = f"ods.{AGG_DATASET}"
 
 DAG_ID = "ods_policy_claims_dlq"
+PACKAGE_NAME = "policy_claims_dlq_demo"
+PACKAGE_VERSION = "1.0.0"
 
 BUSINESS_DATE = dt.date(2026, 5, 29)
 DLQ_STAGE = "validate_schema"
@@ -985,12 +988,59 @@ def run_demo(conn, *, commit: bool = True) -> dict[str, Any]:
             "description": "DLQ replay/fix (corrected CL900 policy_id; resolved)",
         },
     ]
+    workflow_run_ids = [item["workflow_run_id"] for item in executions_meta]
+    package_version_id = register_contract(
+        conn,
+        package_name=PACKAGE_NAME,
+        domain=DOMAIN,
+        version=PACKAGE_VERSION,
+        description="Policy claims DLQ/replay workflow contract",
+        workflow_run_ids=workflow_run_ids,
+        datasets=[POLICY_DATASET, CLAIM_DATASET, DETAIL_DATASET, AGG_DATASET],
+        business_key=["business_date", "policy_id", "claim_id"],
+        transformation_yamls={
+            "raw-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="raw-v1",
+                purpose="Register raw policy/claim files and publish bronze outputs.",
+            ),
+            "silver-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="silver-v1",
+                purpose="Validate and canonicalize policy/claim rows, quarantining invalid claim rows.",
+            ),
+            "silver-replay-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="silver-replay-v1",
+                purpose="Replay corrected DLQ claim rows and resolve quarantine evidence.",
+            ),
+            "join-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="join-v1",
+                purpose="Join policy silver to valid claim silver by policy_id.",
+            ),
+            "postgres-upsert-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="postgres-upsert-v1",
+                purpose="Write corrected policy claim detail and aggregate rows to Postgres.",
+                target=f"{DETAIL_TARGET} / {AGG_TARGET}",
+            ),
+            "agg-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="agg-v1",
+                purpose="Aggregate policy claim detail rows by business date and policy type.",
+                target=AGG_TARGET,
+            ),
+        },
+        commit=commit,
+    )
 
     return {
         "workflow_run_id": normal["workflow_run_id"],
         "normal": normal,
         "replay": replay,
         "executions": executions_meta,
+        "workflow_package_version_id": package_version_id,
     }
 
 

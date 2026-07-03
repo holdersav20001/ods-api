@@ -38,6 +38,7 @@ from typing import Any
 from control import lineage, recon, runs, stages, visibility
 from control.db import connect
 from harness.snapshot import export_workflow_snapshot
+from harness.workflow_contracts import register_contract, transformation_yaml
 
 
 DOMAIN = "insurance"
@@ -51,6 +52,8 @@ DETAIL_TARGET = f"ods.{DETAIL_DATASET}"
 AGG_TARGET = f"ods.{AGG_DATASET}"
 
 DAG_ID = "ods_policy_claims"
+PACKAGE_NAME = "policy_claims_demo"
+PACKAGE_VERSION = "1.0.0"
 
 BUSINESS_DATES = [
     dt.date(2026, 5, 28),
@@ -1035,6 +1038,47 @@ def run_demo(conn, *, commit: bool = True) -> dict[str, Any]:
             "description": "Day 2 claim refeed (corrected CL100 amount + CL102 status)",
         },
     ]
+    workflow_run_ids = [item["workflow_run_id"] for item in executions_meta]
+    package_version_id = register_contract(
+        conn,
+        package_name=PACKAGE_NAME,
+        domain=DOMAIN,
+        version=PACKAGE_VERSION,
+        description="Policy claims workflow contract",
+        workflow_run_ids=workflow_run_ids,
+        datasets=[POLICY_DATASET, CLAIM_DATASET, DETAIL_DATASET, AGG_DATASET],
+        business_key=["business_date", "policy_id", "claim_id"],
+        transformation_yamls={
+            "raw-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="raw-v1",
+                purpose="Register raw policy/claim files and publish bronze outputs.",
+            ),
+            "silver-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="silver-v1",
+                purpose="Canonicalize policy and claim bronze rows into silver datasets.",
+            ),
+            "join-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="join-v1",
+                purpose="Join policy silver to claim silver by policy_id.",
+            ),
+            "postgres-upsert-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="postgres-upsert-v1",
+                purpose="Write policy claim detail and daily aggregate rows to Postgres.",
+                target=f"{DETAIL_TARGET} / {AGG_TARGET}",
+            ),
+            "agg-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="agg-v1",
+                purpose="Aggregate policy claim detail rows by business date and policy type.",
+                target=AGG_TARGET,
+            ),
+        },
+        commit=commit,
+    )
 
     return {
         "workflow_run_id": day1["workflow_run_id"],
@@ -1044,6 +1088,7 @@ def run_demo(conn, *, commit: bool = True) -> dict[str, Any]:
         "refeed": refeed,
         "normals_by_date": {str(d): r for d, r in normals.items()},
         "executions": executions_meta,
+        "workflow_package_version_id": package_version_id,
     }
 
 

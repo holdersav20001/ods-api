@@ -3,6 +3,10 @@
 This document is the handoff from this reference repository to the future
 API-driven control-plane application repository.
 
+The current local implementation is documented in
+`docs/reference/api-usage.md`. Direct SQL/read-function usage is documented in
+`docs/reference/control-functions-usage.md`.
+
 This repo remains the source of truth for:
 
 - Postgres schema and migrations

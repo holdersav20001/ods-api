@@ -7,7 +7,24 @@ import psycopg
 EXPECTED_TABLES = {
     "edge_type", "dataset_config", "file_catalogue", "run_log",
     "run_stage_log", "lineage_link", "lineage_edge",
-    "reconciliation_log", "dlq",
+    "reconciliation_log", "dlq", "artifact_catalogue",
+}
+
+CONTROL_TABLES_WITH_ADDITIONAL_INFO = {
+    "edge_type",
+    "dataset_config",
+    "file_catalogue",
+    "run_log",
+    "run_stage_log",
+    "lineage_link",
+    "lineage_edge",
+    "reconciliation_log",
+    "dlq",
+    "schema_contract",
+    "workflow_package",
+    "workflow_package_version",
+    "target_compaction_audit",
+    "artifact_catalogue",
 }
 
 BD = "2026-05-29"
@@ -19,6 +36,45 @@ def test_all_cp_tables_exist(conn):
     ).fetchall()
     present = {r[0] for r in rows}
     assert EXPECTED_TABLES <= present, EXPECTED_TABLES - present
+
+
+def test_control_tables_have_additional_info_json_object_column(conn):
+    rows = conn.execute(
+        """
+        SELECT c.table_name,
+               c.data_type,
+               c.is_nullable,
+               c.column_default,
+               EXISTS (
+                   SELECT 1
+                   FROM pg_constraint k
+                   WHERE k.conrelid = format('cp.%I', c.table_name)::regclass
+                     AND k.conname = 'ck_' || c.table_name || '_additional_info_object'
+               ) AS has_object_check
+        FROM information_schema.columns c
+        WHERE c.table_schema = 'cp'
+          AND c.column_name = 'additional_info'
+        """
+    ).fetchall()
+    by_table = {row[0]: row for row in rows}
+    assert CONTROL_TABLES_WITH_ADDITIONAL_INFO <= set(by_table), (
+        CONTROL_TABLES_WITH_ADDITIONAL_INFO - set(by_table)
+    )
+    for table in CONTROL_TABLES_WITH_ADDITIONAL_INFO:
+        _table, data_type, is_nullable, column_default, has_object_check = by_table[table]
+        assert data_type == "jsonb"
+        assert is_nullable == "NO"
+        assert column_default == "'{}'::jsonb"
+        assert has_object_check is True
+
+
+def test_additional_info_defaults_to_empty_object(conn):
+    run_id, _ = _start_run(conn)
+    value = conn.execute(
+        "SELECT additional_info FROM cp.run_log WHERE run_id=%s",
+        (run_id,),
+    ).fetchone()[0]
+    assert value == {}
 
 
 # ---- helpers ----------------------------------------------------------------
@@ -755,6 +811,144 @@ def test_patch_run_whitelist_and_terminal(conn):
     assert row[2] is not None   # terminal sets finished_at
 
 
+def test_workflow_package_functions_roundtrip(conn):
+    package_name = "contract_pkg_" + uuid4().hex
+    canonical_v1 = {
+        "package_name": package_name,
+        "version": "1.0.0",
+        "domain": "sales",
+        "business_key": ["business_date", "order_id"],
+    }
+    ol_v1 = {
+        "format": "ol",
+        "version": "1.0",
+        "workflow": package_name,
+        "nodes": [{"id": "source", "type": "raw_file"}],
+        "edges": [],
+    }
+    v1_id = conn.execute(
+        """
+        SELECT cp.upsert_workflow_package_version(
+            %s,%s,%s,%s::jsonb,%s::jsonb,%s,%s,%s
+        )
+        """,
+        (
+            package_name,
+            "sales",
+            "1.0.0",
+            json.dumps(canonical_v1),
+            json.dumps(ol_v1),
+            "active",
+            "contract test package",
+            "pytest",
+        ),
+    ).fetchone()[0]
+    assert conn.execute(
+        "SELECT cp.active_workflow_package_version(%s)",
+        (package_name,),
+    ).fetchone()[0] == v1_id
+
+    run_id, workflow_run_id = _start_run(conn)
+    assert conn.execute(
+        "SELECT cp.bind_workflow_package_version(%s,%s)",
+        (workflow_run_id, v1_id),
+    ).fetchone()[0] == 1
+    assert conn.execute(
+        "SELECT workflow_package_version_id FROM cp.run_log WHERE run_id=%s",
+        (run_id,),
+    ).fetchone()[0] == v1_id
+
+    canonical_v2 = {**canonical_v1, "version": "2.0.0", "schema_version": "orders.v2"}
+    v2_id = conn.execute(
+        """
+        SELECT cp.upsert_workflow_package_version(
+            %s,%s,%s,%s::jsonb,%s::jsonb,%s,%s,%s
+        )
+        """,
+        (
+            package_name,
+            "sales",
+            "2.0.0",
+            json.dumps(canonical_v2),
+            json.dumps({**ol_v1, "version": "2.0"}),
+            "active",
+            "contract test package v2",
+            "pytest",
+        ),
+    ).fetchone()[0]
+    assert conn.execute(
+        "SELECT cp.active_workflow_package_version(%s)",
+        (package_name,),
+    ).fetchone()[0] == v2_id
+    assert conn.execute(
+        """
+        SELECT status
+        FROM cp.workflow_package_version
+        WHERE workflow_package_version_id = %s
+        """,
+        (v1_id,),
+    ).fetchone()[0] == "retired"
+
+
+def test_register_artifact_function_roundtrip(conn):
+    artifact_id = conn.execute(
+        """
+        SELECT cp.register_artifact(
+            'other',
+            'contract_test',
+            'sales',
+            'orders',
+            %s,
+            %s,
+            %s,
+            'json',
+            'active',
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            %s::jsonb
+        )
+        """,
+        (BD, f"contract://artifact/{uuid4().hex}", uuid4().hex, json.dumps({"a": 1})),
+    ).fetchone()[0]
+    same_artifact_id = conn.execute(
+        """
+        SELECT cp.register_artifact(
+            'other',
+            'contract_test_updated',
+            NULL,
+            NULL,
+            NULL,
+            uri,
+            content_hash,
+            NULL,
+            'archived',
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            %s::jsonb
+        )
+        FROM cp.artifact_detail(%s)
+        """,
+        (json.dumps({"b": 2}), artifact_id),
+    ).fetchone()[0]
+    row = conn.execute(
+        """
+        SELECT artifact_role, storage_state, metadata
+        FROM cp.artifact_detail(%s)
+        """,
+        (artifact_id,),
+    ).fetchone()
+    assert same_artifact_id == artifact_id
+    assert row[0] == "contract_test_updated"
+    assert row[1] == "archived"
+    assert row[2] == {"a": 1, "b": 2}
+
+
 # ---- P1 EXIT GATE: exhaustiveness + column-drift guards ---------------------
 
 def test_every_cp_function_is_asserted(conn):
@@ -798,6 +992,14 @@ def test_every_cp_function_is_asserted(conn):
         # provenance) — round-trip in tests/test_diagnostics.py
         # (test_p2b_dashboard_file_impact_returns_downstream).
         "dashboard_file_impact",
+        "upsert_workflow_package_version", "active_workflow_package_version",
+        "bind_workflow_package_version",
+        "infer_artifact_type", "infer_artifact_format",
+        "register_artifact", "register_output_artifact",
+        "register_workflow_package_artifact", "backfill_artifact_catalogue",
+        "dashboard_artifact_catalogue", "artifact_detail",
+        # 036: artefact catalogue updated_at trigger.
+        "touch_artifact_catalogue_updated_at",
     }
     missing = fns - ASSERTED
     assert not missing, f"cp functions with no contract assertion: {missing}"

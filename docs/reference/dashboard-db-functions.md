@@ -4,6 +4,10 @@ The dashboard snapshot exporter and support runbooks rely on these read-only SQL
 functions. They are also the recommended interface for developers who cannot use
 the dashboard UI.
 
+For task-oriented examples, start with
+`docs/reference/control-functions-usage.md`. For HTTP/API equivalents, see
+`docs/reference/api-usage.md`.
+
 All functions live in schema `cp`. They validate required ids and raise
 developer-readable exceptions with hints when the input cannot be resolved.
 
@@ -201,3 +205,10 @@ These functions are intentionally read-only. The future API repository should
 call the underlying write wrappers/functions for writes, and these SQL functions
 for dashboard/support reads unless it introduces a dedicated read API over the
 same contract.
+
+Related docs:
+
+- `docs/reference/control-functions-usage.md`
+- `docs/reference/api-usage.md`
+- `docs/reference/support-runbook.md`
+- `docs/reference/control-plane-write-contract.md`

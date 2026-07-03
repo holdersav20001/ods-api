@@ -69,6 +69,30 @@ def _own_run_ids(conn, demo):
         (_wfids(demo),)).fetchall()]
 
 
+def test_00_runs_are_bound_to_workflow_contract(demo, conn):
+    package_id = demo["workflow_package_version_id"]
+    rows = conn.execute(
+        """
+        SELECT count(*),
+               count(*) FILTER (WHERE workflow_package_version_id = %s)
+        FROM cp.run_log
+        WHERE workflow_run_id = ANY(%s)
+        """,
+        (package_id, _wfids(demo)),
+    ).fetchone()
+    assert rows[0] > 0
+    assert rows[0] == rows[1]
+    package = conn.execute(
+        """
+        SELECT canonical_package
+        FROM cp.workflow_package_version
+        WHERE workflow_package_version_id = %s
+        """,
+        (package_id,),
+    ).fetchone()[0]
+    assert "silver-replay-v1" in package["transformation_yamls"]
+
+
 def _trace(conn, link_id):
     return conn.execute(TRACE_SQL, {"link_id": link_id}).fetchall()
 

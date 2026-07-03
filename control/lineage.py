@@ -20,6 +20,8 @@ names ``write_link`` / ``write_link_then_rows`` (taking ``edges`` keyed with
 """
 from psycopg.types.json import Jsonb
 
+from control import artifacts
+
 
 # New-name -> physical-name translation for input/edge dict keys (Option B).
 # Only the upstream pointer was renamed; every other input key is unchanged.
@@ -84,6 +86,17 @@ def write_link(conn, *, consumer_run_id, edge_type, target_ref, record_count,
         [consumer_run_id, edge_type, Jsonb(target_ref), record_count,
          Jsonb(edges), sink_type, transform_version],
     ).fetchone()[0]
+    artifacts.register_output_link(
+        conn,
+        output_link_id=str(link_id),
+        producer_run_id=consumer_run_id,
+        edge_type=edge_type,
+        target_ref=target_ref,
+        record_count=record_count,
+        sink_type=sink_type,
+        transform_version=transform_version,
+        commit=False,
+    )
     if commit:
         conn.commit()
     return str(link_id)
@@ -108,6 +121,17 @@ def write_link_then_rows(conn, *, consumer_run_id, edge_type, target_ref,
          Jsonb(edges), Jsonb(rows), sink_type, transform_version,
          source_file_id],
     ).fetchone()[0]
+    artifacts.register_output_link(
+        conn,
+        output_link_id=str(link_id),
+        producer_run_id=consumer_run_id,
+        edge_type=edge_type,
+        target_ref=target_ref,
+        record_count=record_count,
+        sink_type=sink_type,
+        transform_version=transform_version,
+        commit=False,
+    )
     if commit:
         conn.commit()
     return str(link_id)

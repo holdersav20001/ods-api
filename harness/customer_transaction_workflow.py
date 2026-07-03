@@ -36,6 +36,7 @@ from typing import Any
 from control import lineage, recon, runs, stages, visibility
 from control.db import connect
 from harness.snapshot import export_workflow_snapshot
+from harness.workflow_contracts import register_contract, transformation_yaml
 
 
 DOMAIN = "sales"
@@ -47,6 +48,8 @@ AGG_DATASET = "customer_transaction_daily"
 SINK_TYPE = "postgres"
 DETAIL_TARGET = f"ods.{DETAIL_DATASET}"
 AGG_TARGET = f"ods.{AGG_DATASET}"
+PACKAGE_NAME = "customer_transaction_demo"
+PACKAGE_VERSION = "1.0.0"
 
 
 # --------------------------------------------------------------------------- #
@@ -911,6 +914,47 @@ def run_demo(conn, *, commit: bool = True) -> dict[str, Any]:
             "description": "Day 2 transaction refeed (corrected T101 and T104)",
         },
     ]
+    workflow_run_ids = [item["workflow_run_id"] for item in executions_meta]
+    package_version_id = register_contract(
+        conn,
+        package_name=PACKAGE_NAME,
+        domain=DOMAIN,
+        version=PACKAGE_VERSION,
+        description="Customer transaction workflow contract",
+        workflow_run_ids=workflow_run_ids,
+        datasets=[CUSTOMER_DATASET, TRANSACTION_DATASET, DETAIL_DATASET, AGG_DATASET],
+        business_key=["business_date", "customer_id", "transaction_id"],
+        transformation_yamls={
+            "raw-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="raw-v1",
+                purpose="Register raw customer/transaction files and publish bronze outputs.",
+            ),
+            "silver-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="silver-v1",
+                purpose="Canonicalize bronze customer/transaction rows into silver datasets.",
+            ),
+            "join-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="join-v1",
+                purpose="Join customer silver to transaction silver by customer_id.",
+            ),
+            "postgres-upsert-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="postgres-upsert-v1",
+                purpose="Write detail and aggregate business-visible rows to Postgres.",
+                target=f"{DETAIL_TARGET} / {AGG_TARGET}",
+            ),
+            "agg-v1": transformation_yaml(
+                domain=DOMAIN,
+                transform_version="agg-v1",
+                purpose="Aggregate transaction detail rows by business date and segment.",
+                target=AGG_TARGET,
+            ),
+        },
+        commit=commit,
+    )
 
     return {
         # Back-compat: a single workflow_run_id pointer (Day-1 normal).
@@ -921,6 +965,7 @@ def run_demo(conn, *, commit: bool = True) -> dict[str, Any]:
         "refeed": refeed,
         "normals_by_date": {str(d): r for d, r in normals.items()},
         "executions": executions_meta,
+        "workflow_package_version_id": package_version_id,
     }
 
 

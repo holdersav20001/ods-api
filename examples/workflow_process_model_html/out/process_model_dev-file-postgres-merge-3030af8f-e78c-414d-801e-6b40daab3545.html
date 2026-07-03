@@ -1,0 +1,1386 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ODS Workflow Process Model</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17212b;
+      --muted: #5e6b78;
+      --line: #98a7b7;
+      --bg: #f7f8fa;
+      --panel: #ffffff;
+      --input: #e8f2ff;
+      --process: #fff2db;
+      --output: #e8f7ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header {
+      padding: 24px 30px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid #dfe5eb;
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; letter-spacing: 0; }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .pill {
+      border: 1px solid #d5dde5;
+      border-radius: 999px;
+      padding: 5px 9px;
+      background: #fff;
+    }
+    main { padding: 22px 30px 40px; }
+    .canvas {
+      overflow: auto;
+      background: var(--panel);
+      border: 1px solid #dfe5eb;
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(10, 20, 30, 0.04);
+    }
+    .model { min-width: 100%; height: auto; display: block; }
+    .edge {
+      fill: none;
+      stroke: var(--line);
+      stroke-width: 1.8;
+    }
+    marker path { fill: var(--line); }
+    .edge-label {
+      fill: var(--muted);
+      font-size: 11px;
+      text-anchor: middle;
+      paint-order: stroke;
+      stroke: #fff;
+      stroke-width: 4px;
+    }
+    .node rect {
+      stroke: #aab6c2;
+      stroke-width: 1.2;
+    }
+    .node.input rect { fill: var(--input); }
+    .node.process rect { fill: var(--process); }
+    .node.output rect { fill: var(--output); }
+    .node-title { fill: var(--ink); font-size: 12px; font-weight: 700; }
+    .node-subtitle { fill: var(--muted); font-size: 11px; }
+    details {
+      margin-top: 18px;
+      background: var(--panel);
+      border: 1px solid #dfe5eb;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    summary { cursor: pointer; font-weight: 700; }
+    pre {
+      overflow: auto;
+      white-space: pre-wrap;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ODS Workflow Process Model</h1>
+    <div class="meta">
+      <span class="pill">workflow: dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545</span>
+      <span class="pill">domain: developer_example</span>
+      <span class="pill">business date: 2026-05-29</span>
+      <span class="pill">runs: 6</span>
+      <span class="pill">outputs: 6</span>
+    </div>
+  </header>
+  <main>
+    <div class="canvas">
+      <svg class="model" viewBox="0 0 1064 2112" role="img" aria-label="Workflow process model">
+
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z"></path>
+          </marker>
+        </defs>
+        
+<path class="edge" d="M 532 100 C 532 124, 532 124, 532 124" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 182 C 532 206, 532 206, 532 206" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 438 C 532 462, 532 462, 532 462" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 520 C 532 544, 532 544, 532 544" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 776 C 532 800, 532 800, 532 800" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 858 C 532 882, 532 882, 532 882" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 1114 C 532 1138, 532 1138, 532 1138" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 1196 C 532 1220, 532 1220, 532 1220" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 414 1452 C 414 1476, 532 1476, 532 1476" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 650 1452 C 650 1476, 532 1476, 532 1476" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 1534 C 532 1558, 532 1558, 532 1558" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 1790 C 532 1814, 532 1814, 532 1814" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 1872 C 532 1896, 532 1896, 532 1896" marker-end="url(#arrow)"></path>
+<path class="edge" d="M 532 264 C 532 829, 414 829, 414 1394" marker-end="url(#arrow)"></path>
+<text class="edge-label" x="473" y="823">feeds</text>
+<path class="edge" d="M 532 602 C 532 998, 650 998, 650 1394" marker-end="url(#arrow)"></path>
+<text class="edge-label" x="591" y="992">feeds</text>
+<path class="edge" d="M 532 940 C 532 964, 532 964, 532 42" marker-end="url(#arrow)"></path>
+<text class="edge-label" x="532" y="958">feeds</text>
+<path class="edge" d="M 532 1278 C 532 1302, 532 1302, 532 380" marker-end="url(#arrow)"></path>
+<text class="edge-label" x="532" y="1296">feeds</text>
+<path class="edge" d="M 532 1616 C 532 1674, 532 1674, 532 1732" marker-end="url(#arrow)"></path>
+<text class="edge-label" x="532" y="1668">feeds</text>
+<g class="node input" tabindex="0">
+<title>{
+  &quot;edge_type&quot;: &quot;curated_to_canonical&quot;,
+  &quot;input_edge_id&quot;: &quot;1cd6a111-d9e5-4902-b2f9-90a5ed06fe44&quot;,
+  &quot;input_slot&quot;: 0,
+  &quot;output_link_id&quot;: &quot;cbdca4d5-f1f8-44fc-b3e2-9e956af7fc5d&quot;,
+  &quot;record_count&quot;: 3,
+  &quot;source_file_id&quot;: null,
+  &quot;source_ref&quot;: {
+    &quot;contract&quot;: &quot;customer_canonical&quot;,
+    &quot;slot_name&quot;: &quot;customer&quot;
+  },
+  &quot;upstream_output_link_id&quot;: &quot;3f9e85aa-f7a0-4c07-b136-0fabe6ed8a46&quot;,
+  &quot;upstream_run_id&quot;: &quot;e8cd0648-a8ad-4041-9061-ed4a85bbd523&quot;
+}</title>
+<rect x="427" y="42" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="63">Input from output 3f9e85aa</text>
+<text class="node-subtitle" x="441" y="91">curated_to_canonical | rows 3</text>
+</g>
+<g class="node process" tabindex="0">
+<title>{
+  &quot;business_date&quot;: &quot;2026-05-29&quot;,
+  &quot;dataset&quot;: &quot;customer&quot;,
+  &quot;domain&quot;: &quot;developer_example&quot;,
+  &quot;error&quot;: null,
+  &quot;file_id&quot;: null,
+  &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.976372+00:00&quot;,
+  &quot;orchestrator_dag_id&quot;: null,
+  &quot;orchestrator_map_index&quot;: null,
+  &quot;orchestrator_payload&quot;: {},
+  &quot;orchestrator_run_id&quot;: null,
+  &quot;orchestrator_task_id&quot;: null,
+  &quot;orchestrator_try_number&quot;: null,
+  &quot;orchestrator_type&quot;: null,
+  &quot;orchestrator_url&quot;: null,
+  &quot;pipeline_type&quot;: &quot;canonicalize&quot;,
+  &quot;record_count_in&quot;: null,
+  &quot;record_count_out&quot;: 3,
+  &quot;replay_of_run_id&quot;: null,
+  &quot;run_id&quot;: &quot;1e2a78b8-1bad-49a6-9ab5-158c4d0f1062&quot;,
+  &quot;stages&quot;: [
+    {
+      &quot;additional_info&quot;: {},
+      &quot;attempt&quot;: 1,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.970472+00:00&quot;,
+      &quot;metrics&quot;: {
+        &quot;contract&quot;: &quot;C:\\Users\\Holde\\development\\ods-api\\examples\\file_to_postgres_merge\\config\\customer_canonical.yml&quot;,
+        &quot;contract_hash&quot;: &quot;6a39cd02031c7d7bb62f1ba89da5393c8b3dea48fbef95307e0e0e7d856bba54&quot;
+      },
+      &quot;record_count_in&quot;: 3,
+      &quot;record_count_out&quot;: 3,
+      &quot;run_id&quot;: &quot;1e2a78b8-1bad-49a6-9ab5-158c4d0f1062&quot;,
+      &quot;stage&quot;: &quot;apply_canonical_contract&quot;,
+      &quot;stage_log_id&quot;: 4753,
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;
+    }
+  ],
+  &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;status&quot;: &quot;succeeded&quot;,
+  &quot;trigger_type&quot;: &quot;manual&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="124" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="145">canonicalize / customer</text>
+<text class="node-subtitle" x="441" y="173">1e2a78b8 | succeeded | out 3</text>
+</g>
+<g class="node output" tabindex="0">
+<title>{
+  &quot;consumer_run_id&quot;: &quot;1e2a78b8-1bad-49a6-9ab5-158c4d0f1062&quot;,
+  &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;edge_type&quot;: &quot;curated_to_canonical&quot;,
+  &quot;input_edges&quot;: [
+    {
+      &quot;edge_type&quot;: &quot;curated_to_canonical&quot;,
+      &quot;input_edge_id&quot;: &quot;1cd6a111-d9e5-4902-b2f9-90a5ed06fe44&quot;,
+      &quot;input_slot&quot;: 0,
+      &quot;output_link_id&quot;: &quot;cbdca4d5-f1f8-44fc-b3e2-9e956af7fc5d&quot;,
+      &quot;record_count&quot;: 3,
+      &quot;source_file_id&quot;: null,
+      &quot;source_ref&quot;: {
+        &quot;contract&quot;: &quot;customer_canonical&quot;,
+        &quot;slot_name&quot;: &quot;customer&quot;
+      },
+      &quot;upstream_output_link_id&quot;: &quot;3f9e85aa-f7a0-4c07-b136-0fabe6ed8a46&quot;,
+      &quot;upstream_run_id&quot;: &quot;e8cd0648-a8ad-4041-9061-ed4a85bbd523&quot;
+    }
+  ],
+  &quot;output_link_id&quot;: &quot;cbdca4d5-f1f8-44fc-b3e2-9e956af7fc5d&quot;,
+  &quot;record_count&quot;: 3,
+  &quot;sink_type&quot;: null,
+  &quot;target_ref&quot;: {
+    &quot;content_hash&quot;: &quot;1ad6343b872f2c3ac48093d0465be8f87ace0b4623c19d2064898b9872667102&quot;,
+    &quot;path&quot;: &quot;s3://developer-example/canonical/customer/2026-05-29.json&quot;,
+    &quot;version&quot;: 1
+  },
+  &quot;transform_version&quot;: &quot;customer_canonical-v1&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="206" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="227">curated_ to_ canonical -&gt;</text>
+<text class="node-title" x="441" y="242">...mple/...</text>
+<text class="node-subtitle" x="441" y="255">cbdca4d5 | rows 3</text>
+</g>
+<g class="node input" tabindex="0">
+<title>{
+  &quot;edge_type&quot;: &quot;curated_to_canonical&quot;,
+  &quot;input_edge_id&quot;: &quot;ffdc0197-7c60-4737-8cf5-21cd86be969d&quot;,
+  &quot;input_slot&quot;: 0,
+  &quot;output_link_id&quot;: &quot;2daef832-826b-477a-957e-bacdd896c159&quot;,
+  &quot;record_count&quot;: 4,
+  &quot;source_file_id&quot;: null,
+  &quot;source_ref&quot;: {
+    &quot;contract&quot;: &quot;transaction_canonical&quot;,
+    &quot;slot_name&quot;: &quot;transaction&quot;
+  },
+  &quot;upstream_output_link_id&quot;: &quot;0cab6806-8b16-4852-bfe4-1bf0e9a71cad&quot;,
+  &quot;upstream_run_id&quot;: &quot;c9880bd4-31f3-410b-bb9f-dfd73c605a41&quot;
+}</title>
+<rect x="427" y="380" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="401">Input from output 0cab6806</text>
+<text class="node-subtitle" x="441" y="429">curated_to_canonical | rows 4</text>
+</g>
+<g class="node process" tabindex="0">
+<title>{
+  &quot;business_date&quot;: &quot;2026-05-29&quot;,
+  &quot;dataset&quot;: &quot;transaction&quot;,
+  &quot;domain&quot;: &quot;developer_example&quot;,
+  &quot;error&quot;: null,
+  &quot;file_id&quot;: null,
+  &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.984112+00:00&quot;,
+  &quot;orchestrator_dag_id&quot;: null,
+  &quot;orchestrator_map_index&quot;: null,
+  &quot;orchestrator_payload&quot;: {},
+  &quot;orchestrator_run_id&quot;: null,
+  &quot;orchestrator_task_id&quot;: null,
+  &quot;orchestrator_try_number&quot;: null,
+  &quot;orchestrator_type&quot;: null,
+  &quot;orchestrator_url&quot;: null,
+  &quot;pipeline_type&quot;: &quot;canonicalize&quot;,
+  &quot;record_count_in&quot;: null,
+  &quot;record_count_out&quot;: 4,
+  &quot;replay_of_run_id&quot;: null,
+  &quot;run_id&quot;: &quot;622c8463-9403-4d0e-9147-f96ebb9ae3ca&quot;,
+  &quot;stages&quot;: [
+    {
+      &quot;additional_info&quot;: {},
+      &quot;attempt&quot;: 1,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.97939+00:00&quot;,
+      &quot;metrics&quot;: {
+        &quot;contract&quot;: &quot;C:\\Users\\Holde\\development\\ods-api\\examples\\file_to_postgres_merge\\config\\transaction_canonical.yml&quot;,
+        &quot;contract_hash&quot;: &quot;2b27499e3dd53680854749fa18fa6d7da20c29210d99082027cc6f707ec85f8e&quot;
+      },
+      &quot;record_count_in&quot;: 4,
+      &quot;record_count_out&quot;: 4,
+      &quot;run_id&quot;: &quot;622c8463-9403-4d0e-9147-f96ebb9ae3ca&quot;,
+      &quot;stage&quot;: &quot;apply_canonical_contract&quot;,
+      &quot;stage_log_id&quot;: 4754,
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;
+    }
+  ],
+  &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;status&quot;: &quot;succeeded&quot;,
+  &quot;trigger_type&quot;: &quot;manual&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="462" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="483">canonicalize / transaction</text>
+<text class="node-subtitle" x="441" y="511">622c8463 | succeeded | out 4</text>
+</g>
+<g class="node output" tabindex="0">
+<title>{
+  &quot;consumer_run_id&quot;: &quot;622c8463-9403-4d0e-9147-f96ebb9ae3ca&quot;,
+  &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;edge_type&quot;: &quot;curated_to_canonical&quot;,
+  &quot;input_edges&quot;: [
+    {
+      &quot;edge_type&quot;: &quot;curated_to_canonical&quot;,
+      &quot;input_edge_id&quot;: &quot;ffdc0197-7c60-4737-8cf5-21cd86be969d&quot;,
+      &quot;input_slot&quot;: 0,
+      &quot;output_link_id&quot;: &quot;2daef832-826b-477a-957e-bacdd896c159&quot;,
+      &quot;record_count&quot;: 4,
+      &quot;source_file_id&quot;: null,
+      &quot;source_ref&quot;: {
+        &quot;contract&quot;: &quot;transaction_canonical&quot;,
+        &quot;slot_name&quot;: &quot;transaction&quot;
+      },
+      &quot;upstream_output_link_id&quot;: &quot;0cab6806-8b16-4852-bfe4-1bf0e9a71cad&quot;,
+      &quot;upstream_run_id&quot;: &quot;c9880bd4-31f3-410b-bb9f-dfd73c605a41&quot;
+    }
+  ],
+  &quot;output_link_id&quot;: &quot;2daef832-826b-477a-957e-bacdd896c159&quot;,
+  &quot;record_count&quot;: 4,
+  &quot;sink_type&quot;: null,
+  &quot;target_ref&quot;: {
+    &quot;content_hash&quot;: &quot;f46a619465d2b69694557909477b6f97f4b2c299e4846d7c3dff9d075db3580c&quot;,
+    &quot;path&quot;: &quot;s3://developer-example/canonical/transaction/2026-05-29.json&quot;,
+    &quot;version&quot;: 1
+  },
+  &quot;transform_version&quot;: &quot;transaction_canonical-v1&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="544" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="565">curated_ to_ canonical -&gt;</text>
+<text class="node-title" x="441" y="580">...e/...</text>
+<text class="node-subtitle" x="441" y="593">2daef832 | rows 4</text>
+</g>
+<g class="node input" tabindex="0">
+<title>{
+  &quot;edge_type&quot;: &quot;raw_to_curated&quot;,
+  &quot;input_edge_id&quot;: &quot;2b02ba97-db67-4f9a-b067-27918de8b15f&quot;,
+  &quot;input_slot&quot;: 0,
+  &quot;output_link_id&quot;: &quot;3f9e85aa-f7a0-4c07-b136-0fabe6ed8a46&quot;,
+  &quot;record_count&quot;: 3,
+  &quot;source_file_id&quot;: &quot;9ef54ff4-78a4-4152-a950-b9f8190d239a&quot;,
+  &quot;source_ref&quot;: {
+    &quot;format&quot;: &quot;json&quot;,
+    &quot;path&quot;: &quot;s3://developer-example/raw/customer/2026-05-29.json&quot;,
+    &quot;slot_name&quot;: &quot;raw&quot;
+  },
+  &quot;upstream_output_link_id&quot;: null,
+  &quot;upstream_run_id&quot;: null
+}</title>
+<rect x="427" y="718" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="739">Raw file 9ef54ff4</text>
+<text class="node-subtitle" x="441" y="767">raw_to_curated | rows 3</text>
+</g>
+<g class="node process" tabindex="0">
+<title>{
+  &quot;business_date&quot;: &quot;2026-05-29&quot;,
+  &quot;dataset&quot;: &quot;customer&quot;,
+  &quot;domain&quot;: &quot;developer_example&quot;,
+  &quot;error&quot;: null,
+  &quot;file_id&quot;: &quot;9ef54ff4-78a4-4152-a950-b9f8190d239a&quot;,
+  &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.952768+00:00&quot;,
+  &quot;orchestrator_dag_id&quot;: null,
+  &quot;orchestrator_map_index&quot;: null,
+  &quot;orchestrator_payload&quot;: {},
+  &quot;orchestrator_run_id&quot;: null,
+  &quot;orchestrator_task_id&quot;: null,
+  &quot;orchestrator_try_number&quot;: null,
+  &quot;orchestrator_type&quot;: null,
+  &quot;orchestrator_url&quot;: null,
+  &quot;pipeline_type&quot;: &quot;ingest&quot;,
+  &quot;record_count_in&quot;: null,
+  &quot;record_count_out&quot;: 3,
+  &quot;replay_of_run_id&quot;: null,
+  &quot;run_id&quot;: &quot;e8cd0648-a8ad-4041-9061-ed4a85bbd523&quot;,
+  &quot;stages&quot;: [
+    {
+      &quot;additional_info&quot;: {},
+      &quot;attempt&quot;: 1,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.935053+00:00&quot;,
+      &quot;metrics&quot;: {
+        &quot;example&quot;: true,
+        &quot;raw_path&quot;: &quot;s3://developer-example/raw/customer/2026-05-29.json&quot;
+      },
+      &quot;record_count_in&quot;: 3,
+      &quot;record_count_out&quot;: 3,
+      &quot;run_id&quot;: &quot;e8cd0648-a8ad-4041-9061-ed4a85bbd523&quot;,
+      &quot;stage&quot;: &quot;read_raw_file&quot;,
+      &quot;stage_log_id&quot;: 4751,
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;
+    }
+  ],
+  &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;status&quot;: &quot;succeeded&quot;,
+  &quot;trigger_type&quot;: &quot;manual&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="800" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="821">ingest / customer</text>
+<text class="node-subtitle" x="441" y="849">e8cd0648 | succeeded | out 3</text>
+</g>
+<g class="node output" tabindex="0">
+<title>{
+  &quot;consumer_run_id&quot;: &quot;e8cd0648-a8ad-4041-9061-ed4a85bbd523&quot;,
+  &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;edge_type&quot;: &quot;raw_to_curated&quot;,
+  &quot;input_edges&quot;: [
+    {
+      &quot;edge_type&quot;: &quot;raw_to_curated&quot;,
+      &quot;input_edge_id&quot;: &quot;2b02ba97-db67-4f9a-b067-27918de8b15f&quot;,
+      &quot;input_slot&quot;: 0,
+      &quot;output_link_id&quot;: &quot;3f9e85aa-f7a0-4c07-b136-0fabe6ed8a46&quot;,
+      &quot;record_count&quot;: 3,
+      &quot;source_file_id&quot;: &quot;9ef54ff4-78a4-4152-a950-b9f8190d239a&quot;,
+      &quot;source_ref&quot;: {
+        &quot;format&quot;: &quot;json&quot;,
+        &quot;path&quot;: &quot;s3://developer-example/raw/customer/2026-05-29.json&quot;,
+        &quot;slot_name&quot;: &quot;raw&quot;
+      },
+      &quot;upstream_output_link_id&quot;: null,
+      &quot;upstream_run_id&quot;: null
+    }
+  ],
+  &quot;output_link_id&quot;: &quot;3f9e85aa-f7a0-4c07-b136-0fabe6ed8a46&quot;,
+  &quot;record_count&quot;: 3,
+  &quot;sink_type&quot;: null,
+  &quot;target_ref&quot;: {
+    &quot;content_hash&quot;: &quot;7e0a205b7eebdae4732bfef70aaf966c&quot;,
+    &quot;path&quot;: &quot;s3://developer-example/curated/customer/2026-05-29.json&quot;,
+    &quot;version&quot;: 1
+  },
+  &quot;transform_version&quot;: &quot;raw-json-ingest-v1&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="882" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="903">raw_ to_ curated -&gt;</text>
+<text class="node-title" x="441" y="918">...xample/...</text>
+<text class="node-subtitle" x="441" y="931">3f9e85aa | rows 3</text>
+</g>
+<g class="node input" tabindex="0">
+<title>{
+  &quot;edge_type&quot;: &quot;raw_to_curated&quot;,
+  &quot;input_edge_id&quot;: &quot;722b3711-6118-4a1b-b2f5-ad29d6b9978c&quot;,
+  &quot;input_slot&quot;: 0,
+  &quot;output_link_id&quot;: &quot;0cab6806-8b16-4852-bfe4-1bf0e9a71cad&quot;,
+  &quot;record_count&quot;: 4,
+  &quot;source_file_id&quot;: &quot;b68795af-a180-4980-a829-fbefbbd9c5d4&quot;,
+  &quot;source_ref&quot;: {
+    &quot;format&quot;: &quot;json&quot;,
+    &quot;path&quot;: &quot;s3://developer-example/raw/transaction/2026-05-29.json&quot;,
+    &quot;slot_name&quot;: &quot;raw&quot;
+  },
+  &quot;upstream_output_link_id&quot;: null,
+  &quot;upstream_run_id&quot;: null
+}</title>
+<rect x="427" y="1056" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="1077">Raw file b68795af</text>
+<text class="node-subtitle" x="441" y="1105">raw_to_curated | rows 4</text>
+</g>
+<g class="node process" tabindex="0">
+<title>{
+  &quot;business_date&quot;: &quot;2026-05-29&quot;,
+  &quot;dataset&quot;: &quot;transaction&quot;,
+  &quot;domain&quot;: &quot;developer_example&quot;,
+  &quot;error&quot;: null,
+  &quot;file_id&quot;: &quot;b68795af-a180-4980-a829-fbefbbd9c5d4&quot;,
+  &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.966445+00:00&quot;,
+  &quot;orchestrator_dag_id&quot;: null,
+  &quot;orchestrator_map_index&quot;: null,
+  &quot;orchestrator_payload&quot;: {},
+  &quot;orchestrator_run_id&quot;: null,
+  &quot;orchestrator_task_id&quot;: null,
+  &quot;orchestrator_try_number&quot;: null,
+  &quot;orchestrator_type&quot;: null,
+  &quot;orchestrator_url&quot;: null,
+  &quot;pipeline_type&quot;: &quot;ingest&quot;,
+  &quot;record_count_in&quot;: null,
+  &quot;record_count_out&quot;: 4,
+  &quot;replay_of_run_id&quot;: null,
+  &quot;run_id&quot;: &quot;c9880bd4-31f3-410b-bb9f-dfd73c605a41&quot;,
+  &quot;stages&quot;: [
+    {
+      &quot;additional_info&quot;: {},
+      &quot;attempt&quot;: 1,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.960159+00:00&quot;,
+      &quot;metrics&quot;: {
+        &quot;example&quot;: true,
+        &quot;raw_path&quot;: &quot;s3://developer-example/raw/transaction/2026-05-29.json&quot;
+      },
+      &quot;record_count_in&quot;: 4,
+      &quot;record_count_out&quot;: 4,
+      &quot;run_id&quot;: &quot;c9880bd4-31f3-410b-bb9f-dfd73c605a41&quot;,
+      &quot;stage&quot;: &quot;read_raw_file&quot;,
+      &quot;stage_log_id&quot;: 4752,
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;
+    }
+  ],
+  &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;status&quot;: &quot;succeeded&quot;,
+  &quot;trigger_type&quot;: &quot;manual&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="1138" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="1159">ingest / transaction</text>
+<text class="node-subtitle" x="441" y="1187">c9880bd4 | succeeded | out 4</text>
+</g>
+<g class="node output" tabindex="0">
+<title>{
+  &quot;consumer_run_id&quot;: &quot;c9880bd4-31f3-410b-bb9f-dfd73c605a41&quot;,
+  &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;edge_type&quot;: &quot;raw_to_curated&quot;,
+  &quot;input_edges&quot;: [
+    {
+      &quot;edge_type&quot;: &quot;raw_to_curated&quot;,
+      &quot;input_edge_id&quot;: &quot;722b3711-6118-4a1b-b2f5-ad29d6b9978c&quot;,
+      &quot;input_slot&quot;: 0,
+      &quot;output_link_id&quot;: &quot;0cab6806-8b16-4852-bfe4-1bf0e9a71cad&quot;,
+      &quot;record_count&quot;: 4,
+      &quot;source_file_id&quot;: &quot;b68795af-a180-4980-a829-fbefbbd9c5d4&quot;,
+      &quot;source_ref&quot;: {
+        &quot;format&quot;: &quot;json&quot;,
+        &quot;path&quot;: &quot;s3://developer-example/raw/transaction/2026-05-29.json&quot;,
+        &quot;slot_name&quot;: &quot;raw&quot;
+      },
+      &quot;upstream_output_link_id&quot;: null,
+      &quot;upstream_run_id&quot;: null
+    }
+  ],
+  &quot;output_link_id&quot;: &quot;0cab6806-8b16-4852-bfe4-1bf0e9a71cad&quot;,
+  &quot;record_count&quot;: 4,
+  &quot;sink_type&quot;: null,
+  &quot;target_ref&quot;: {
+    &quot;content_hash&quot;: &quot;c351b4435b3d27d78acb2f598039703a&quot;,
+    &quot;path&quot;: &quot;s3://developer-example/curated/transaction/2026-05-29.json&quot;,
+    &quot;version&quot;: 1
+  },
+  &quot;transform_version&quot;: &quot;raw-json-ingest-v1&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="1220" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="1241">raw_ to_ curated -&gt; ...ple/</text>
+<text class="node-title" x="441" y="1256">curated/...</text>
+<text class="node-subtitle" x="441" y="1269">0cab6806 | rows 4</text>
+</g>
+<g class="node input" tabindex="0">
+<title>{
+  &quot;edge_type&quot;: &quot;merge_to_canonical&quot;,
+  &quot;input_edge_id&quot;: &quot;96b74b09-73cb-48ea-a448-ea769263de60&quot;,
+  &quot;input_slot&quot;: 0,
+  &quot;output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+  &quot;record_count&quot;: 3,
+  &quot;source_file_id&quot;: null,
+  &quot;source_ref&quot;: {
+    &quot;join_key&quot;: &quot;customer_id&quot;,
+    &quot;slot_name&quot;: &quot;customer&quot;
+  },
+  &quot;upstream_output_link_id&quot;: &quot;cbdca4d5-f1f8-44fc-b3e2-9e956af7fc5d&quot;,
+  &quot;upstream_run_id&quot;: &quot;1e2a78b8-1bad-49a6-9ab5-158c4d0f1062&quot;
+}</title>
+<rect x="309" y="1394" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="323" y="1415">Input from output cbdca4d5</text>
+<text class="node-subtitle" x="323" y="1443">merge_to_canonical | rows 3</text>
+</g>
+<g class="node input" tabindex="0">
+<title>{
+  &quot;edge_type&quot;: &quot;merge_to_canonical&quot;,
+  &quot;input_edge_id&quot;: &quot;b7492fae-6e5b-4cc0-8422-e4d68384ee19&quot;,
+  &quot;input_slot&quot;: 1,
+  &quot;output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+  &quot;record_count&quot;: 4,
+  &quot;source_file_id&quot;: null,
+  &quot;source_ref&quot;: {
+    &quot;join_key&quot;: &quot;customer_id&quot;,
+    &quot;slot_name&quot;: &quot;transaction&quot;
+  },
+  &quot;upstream_output_link_id&quot;: &quot;2daef832-826b-477a-957e-bacdd896c159&quot;,
+  &quot;upstream_run_id&quot;: &quot;622c8463-9403-4d0e-9147-f96ebb9ae3ca&quot;
+}</title>
+<rect x="545" y="1394" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="559" y="1415">Input from output 2daef832</text>
+<text class="node-subtitle" x="559" y="1443">merge_to_canonical | rows 4</text>
+</g>
+<g class="node process" tabindex="0">
+<title>{
+  &quot;business_date&quot;: &quot;2026-05-29&quot;,
+  &quot;dataset&quot;: &quot;dev_customer_transaction_merge&quot;,
+  &quot;domain&quot;: &quot;developer_example&quot;,
+  &quot;error&quot;: null,
+  &quot;file_id&quot;: null,
+  &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.992006+00:00&quot;,
+  &quot;orchestrator_dag_id&quot;: null,
+  &quot;orchestrator_map_index&quot;: null,
+  &quot;orchestrator_payload&quot;: {},
+  &quot;orchestrator_run_id&quot;: null,
+  &quot;orchestrator_task_id&quot;: null,
+  &quot;orchestrator_try_number&quot;: null,
+  &quot;orchestrator_type&quot;: null,
+  &quot;orchestrator_url&quot;: null,
+  &quot;pipeline_type&quot;: &quot;merge&quot;,
+  &quot;record_count_in&quot;: null,
+  &quot;record_count_out&quot;: 4,
+  &quot;replay_of_run_id&quot;: null,
+  &quot;run_id&quot;: &quot;1ff8d93d-dc46-479e-afb3-0f203825cf65&quot;,
+  &quot;stages&quot;: [
+    {
+      &quot;additional_info&quot;: {},
+      &quot;attempt&quot;: 1,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.986536+00:00&quot;,
+      &quot;metrics&quot;: {
+        &quot;contract&quot;: &quot;C:\\Users\\Holde\\development\\ods-api\\examples\\file_to_postgres_merge\\config\\customer_transaction_merge.yml&quot;,
+        &quot;join_key&quot;: &quot;customer_id&quot;
+      },
+      &quot;record_count_in&quot;: 7,
+      &quot;record_count_out&quot;: 4,
+      &quot;run_id&quot;: &quot;1ff8d93d-dc46-479e-afb3-0f203825cf65&quot;,
+      &quot;stage&quot;: &quot;merge_customer_transaction&quot;,
+      &quot;stage_log_id&quot;: 4755,
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;
+    }
+  ],
+  &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;status&quot;: &quot;succeeded&quot;,
+  &quot;trigger_type&quot;: &quot;manual&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="1476" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="1497">merge / dev_ customer_</text>
+<text class="node-title" x="441" y="1512">transaction_...</text>
+<text class="node-subtitle" x="441" y="1525">1ff8d93d | succeeded | out 4</text>
+</g>
+<g class="node output" tabindex="0">
+<title>{
+  &quot;consumer_run_id&quot;: &quot;1ff8d93d-dc46-479e-afb3-0f203825cf65&quot;,
+  &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;edge_type&quot;: &quot;merge_to_canonical&quot;,
+  &quot;input_edges&quot;: [
+    {
+      &quot;edge_type&quot;: &quot;merge_to_canonical&quot;,
+      &quot;input_edge_id&quot;: &quot;96b74b09-73cb-48ea-a448-ea769263de60&quot;,
+      &quot;input_slot&quot;: 0,
+      &quot;output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+      &quot;record_count&quot;: 3,
+      &quot;source_file_id&quot;: null,
+      &quot;source_ref&quot;: {
+        &quot;join_key&quot;: &quot;customer_id&quot;,
+        &quot;slot_name&quot;: &quot;customer&quot;
+      },
+      &quot;upstream_output_link_id&quot;: &quot;cbdca4d5-f1f8-44fc-b3e2-9e956af7fc5d&quot;,
+      &quot;upstream_run_id&quot;: &quot;1e2a78b8-1bad-49a6-9ab5-158c4d0f1062&quot;
+    },
+    {
+      &quot;edge_type&quot;: &quot;merge_to_canonical&quot;,
+      &quot;input_edge_id&quot;: &quot;b7492fae-6e5b-4cc0-8422-e4d68384ee19&quot;,
+      &quot;input_slot&quot;: 1,
+      &quot;output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+      &quot;record_count&quot;: 4,
+      &quot;source_file_id&quot;: null,
+      &quot;source_ref&quot;: {
+        &quot;join_key&quot;: &quot;customer_id&quot;,
+        &quot;slot_name&quot;: &quot;transaction&quot;
+      },
+      &quot;upstream_output_link_id&quot;: &quot;2daef832-826b-477a-957e-bacdd896c159&quot;,
+      &quot;upstream_run_id&quot;: &quot;622c8463-9403-4d0e-9147-f96ebb9ae3ca&quot;
+    }
+  ],
+  &quot;output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+  &quot;record_count&quot;: 4,
+  &quot;sink_type&quot;: null,
+  &quot;target_ref&quot;: {
+    &quot;content_hash&quot;: &quot;ebc264cd4bd748b5e02cc64c9eab1c3c2bfd8caccdadf4eb992d336775df5a1d&quot;,
+    &quot;path&quot;: &quot;s3://developer-example/canonical/dev_customer_transaction_merge/2026-05-29.json&quot;,
+    &quot;version&quot;: 1
+  },
+  &quot;transform_version&quot;: &quot;customer_transaction_merge-v1&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="1558" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="1579">merge_ to_ canonical -&gt;</text>
+<text class="node-title" x="441" y="1594">...tomer_...</text>
+<text class="node-subtitle" x="441" y="1607">1a43d90c | rows 4</text>
+</g>
+<g class="node input" tabindex="0">
+<title>{
+  &quot;edge_type&quot;: &quot;canonical_to_sink&quot;,
+  &quot;input_edge_id&quot;: &quot;93d6ea09-b5ea-4511-a713-5bb2711239df&quot;,
+  &quot;input_slot&quot;: 0,
+  &quot;output_link_id&quot;: &quot;7e766613-5add-4f78-bda1-5be5ea065d9d&quot;,
+  &quot;record_count&quot;: 4,
+  &quot;source_file_id&quot;: null,
+  &quot;source_ref&quot;: {
+    &quot;slot_name&quot;: &quot;merged_customer_transaction&quot;,
+    &quot;target_table&quot;: &quot;ods.dev_customer_transaction_merge&quot;
+  },
+  &quot;upstream_output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+  &quot;upstream_run_id&quot;: &quot;1ff8d93d-dc46-479e-afb3-0f203825cf65&quot;
+}</title>
+<rect x="427" y="1732" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="1753">Input from output 1a43d90c</text>
+<text class="node-subtitle" x="441" y="1781">canonical_to_sink | rows 4</text>
+</g>
+<g class="node process" tabindex="0">
+<title>{
+  &quot;business_date&quot;: &quot;2026-05-29&quot;,
+  &quot;dataset&quot;: &quot;dev_customer_transaction_merge&quot;,
+  &quot;domain&quot;: &quot;developer_example&quot;,
+  &quot;error&quot;: null,
+  &quot;file_id&quot;: null,
+  &quot;finished_at&quot;: &quot;2026-06-08T09:42:45.032037+00:00&quot;,
+  &quot;orchestrator_dag_id&quot;: null,
+  &quot;orchestrator_map_index&quot;: null,
+  &quot;orchestrator_payload&quot;: {},
+  &quot;orchestrator_run_id&quot;: null,
+  &quot;orchestrator_task_id&quot;: null,
+  &quot;orchestrator_try_number&quot;: null,
+  &quot;orchestrator_type&quot;: null,
+  &quot;orchestrator_url&quot;: null,
+  &quot;pipeline_type&quot;: &quot;sink&quot;,
+  &quot;record_count_in&quot;: null,
+  &quot;record_count_out&quot;: 4,
+  &quot;replay_of_run_id&quot;: null,
+  &quot;run_id&quot;: &quot;8aba0c49-2e9a-4b7a-8c13-ac641b75f71d&quot;,
+  &quot;stages&quot;: [
+    {
+      &quot;additional_info&quot;: {},
+      &quot;attempt&quot;: 1,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.998208+00:00&quot;,
+      &quot;metrics&quot;: {
+        &quot;contract&quot;: &quot;C:\\Users\\Holde\\development\\ods-api\\examples\\file_to_postgres_merge\\config\\postgres_sink.yml&quot;,
+        &quot;target_table&quot;: &quot;ods.dev_customer_transaction_merge&quot;
+      },
+      &quot;record_count_in&quot;: 4,
+      &quot;record_count_out&quot;: 4,
+      &quot;run_id&quot;: &quot;8aba0c49-2e9a-4b7a-8c13-ac641b75f71d&quot;,
+      &quot;stage&quot;: &quot;write_postgres_sink&quot;,
+      &quot;stage_log_id&quot;: 4756,
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;
+    }
+  ],
+  &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;status&quot;: &quot;succeeded&quot;,
+  &quot;trigger_type&quot;: &quot;manual&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="1814" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="1835">sink / dev_ customer_</text>
+<text class="node-title" x="441" y="1850">transaction_...</text>
+<text class="node-subtitle" x="441" y="1863">8aba0c49 | succeeded | out 4</text>
+</g>
+<g class="node output" tabindex="0">
+<title>{
+  &quot;consumer_run_id&quot;: &quot;8aba0c49-2e9a-4b7a-8c13-ac641b75f71d&quot;,
+  &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+  &quot;edge_type&quot;: &quot;canonical_to_sink&quot;,
+  &quot;input_edges&quot;: [
+    {
+      &quot;edge_type&quot;: &quot;canonical_to_sink&quot;,
+      &quot;input_edge_id&quot;: &quot;93d6ea09-b5ea-4511-a713-5bb2711239df&quot;,
+      &quot;input_slot&quot;: 0,
+      &quot;output_link_id&quot;: &quot;7e766613-5add-4f78-bda1-5be5ea065d9d&quot;,
+      &quot;record_count&quot;: 4,
+      &quot;source_file_id&quot;: null,
+      &quot;source_ref&quot;: {
+        &quot;slot_name&quot;: &quot;merged_customer_transaction&quot;,
+        &quot;target_table&quot;: &quot;ods.dev_customer_transaction_merge&quot;
+      },
+      &quot;upstream_output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+      &quot;upstream_run_id&quot;: &quot;1ff8d93d-dc46-479e-afb3-0f203825cf65&quot;
+    }
+  ],
+  &quot;output_link_id&quot;: &quot;7e766613-5add-4f78-bda1-5be5ea065d9d&quot;,
+  &quot;record_count&quot;: 4,
+  &quot;sink_type&quot;: &quot;postgres&quot;,
+  &quot;target_ref&quot;: {
+    &quot;content_hash&quot;: &quot;97e85d0f12b8b379475c939b9a18ee22e5fb2e8f56c6df3c7466f65850c7c7f3&quot;,
+    &quot;path&quot;: &quot;postgres://ods/dev_customer_transaction_merge&quot;,
+    &quot;version&quot;: 1
+  },
+  &quot;transform_version&quot;: &quot;postgres_sink-v1&quot;,
+  &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+}</title>
+<rect x="427" y="1896" width="210" height="58" rx="7"></rect>
+<text class="node-title" x="441" y="1917">canonical_ to_ sink -&gt;</text>
+<text class="node-title" x="441" y="1932">...es:/...</text>
+<text class="node-subtitle" x="441" y="1945">7e766613 | rows 4</text>
+</g>
+</svg>
+    </div>
+    <details>
+      <summary>Workflow JSON</summary>
+      <pre>{
+  &quot;output_links&quot;: [
+    {
+      &quot;consumer_run_id&quot;: &quot;c9880bd4-31f3-410b-bb9f-dfd73c605a41&quot;,
+      &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;edge_type&quot;: &quot;raw_to_curated&quot;,
+      &quot;input_edges&quot;: [
+        {
+          &quot;edge_type&quot;: &quot;raw_to_curated&quot;,
+          &quot;input_edge_id&quot;: &quot;722b3711-6118-4a1b-b2f5-ad29d6b9978c&quot;,
+          &quot;input_slot&quot;: 0,
+          &quot;output_link_id&quot;: &quot;0cab6806-8b16-4852-bfe4-1bf0e9a71cad&quot;,
+          &quot;record_count&quot;: 4,
+          &quot;source_file_id&quot;: &quot;b68795af-a180-4980-a829-fbefbbd9c5d4&quot;,
+          &quot;source_ref&quot;: {
+            &quot;format&quot;: &quot;json&quot;,
+            &quot;path&quot;: &quot;s3://developer-example/raw/transaction/2026-05-29.json&quot;,
+            &quot;slot_name&quot;: &quot;raw&quot;
+          },
+          &quot;upstream_output_link_id&quot;: null,
+          &quot;upstream_run_id&quot;: null
+        }
+      ],
+      &quot;output_link_id&quot;: &quot;0cab6806-8b16-4852-bfe4-1bf0e9a71cad&quot;,
+      &quot;record_count&quot;: 4,
+      &quot;sink_type&quot;: null,
+      &quot;target_ref&quot;: {
+        &quot;content_hash&quot;: &quot;c351b4435b3d27d78acb2f598039703a&quot;,
+        &quot;path&quot;: &quot;s3://developer-example/curated/transaction/2026-05-29.json&quot;,
+        &quot;version&quot;: 1
+      },
+      &quot;transform_version&quot;: &quot;raw-json-ingest-v1&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;consumer_run_id&quot;: &quot;1ff8d93d-dc46-479e-afb3-0f203825cf65&quot;,
+      &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;edge_type&quot;: &quot;merge_to_canonical&quot;,
+      &quot;input_edges&quot;: [
+        {
+          &quot;edge_type&quot;: &quot;merge_to_canonical&quot;,
+          &quot;input_edge_id&quot;: &quot;96b74b09-73cb-48ea-a448-ea769263de60&quot;,
+          &quot;input_slot&quot;: 0,
+          &quot;output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+          &quot;record_count&quot;: 3,
+          &quot;source_file_id&quot;: null,
+          &quot;source_ref&quot;: {
+            &quot;join_key&quot;: &quot;customer_id&quot;,
+            &quot;slot_name&quot;: &quot;customer&quot;
+          },
+          &quot;upstream_output_link_id&quot;: &quot;cbdca4d5-f1f8-44fc-b3e2-9e956af7fc5d&quot;,
+          &quot;upstream_run_id&quot;: &quot;1e2a78b8-1bad-49a6-9ab5-158c4d0f1062&quot;
+        },
+        {
+          &quot;edge_type&quot;: &quot;merge_to_canonical&quot;,
+          &quot;input_edge_id&quot;: &quot;b7492fae-6e5b-4cc0-8422-e4d68384ee19&quot;,
+          &quot;input_slot&quot;: 1,
+          &quot;output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+          &quot;record_count&quot;: 4,
+          &quot;source_file_id&quot;: null,
+          &quot;source_ref&quot;: {
+            &quot;join_key&quot;: &quot;customer_id&quot;,
+            &quot;slot_name&quot;: &quot;transaction&quot;
+          },
+          &quot;upstream_output_link_id&quot;: &quot;2daef832-826b-477a-957e-bacdd896c159&quot;,
+          &quot;upstream_run_id&quot;: &quot;622c8463-9403-4d0e-9147-f96ebb9ae3ca&quot;
+        }
+      ],
+      &quot;output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+      &quot;record_count&quot;: 4,
+      &quot;sink_type&quot;: null,
+      &quot;target_ref&quot;: {
+        &quot;content_hash&quot;: &quot;ebc264cd4bd748b5e02cc64c9eab1c3c2bfd8caccdadf4eb992d336775df5a1d&quot;,
+        &quot;path&quot;: &quot;s3://developer-example/canonical/dev_customer_transaction_merge/2026-05-29.json&quot;,
+        &quot;version&quot;: 1
+      },
+      &quot;transform_version&quot;: &quot;customer_transaction_merge-v1&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;consumer_run_id&quot;: &quot;622c8463-9403-4d0e-9147-f96ebb9ae3ca&quot;,
+      &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;edge_type&quot;: &quot;curated_to_canonical&quot;,
+      &quot;input_edges&quot;: [
+        {
+          &quot;edge_type&quot;: &quot;curated_to_canonical&quot;,
+          &quot;input_edge_id&quot;: &quot;ffdc0197-7c60-4737-8cf5-21cd86be969d&quot;,
+          &quot;input_slot&quot;: 0,
+          &quot;output_link_id&quot;: &quot;2daef832-826b-477a-957e-bacdd896c159&quot;,
+          &quot;record_count&quot;: 4,
+          &quot;source_file_id&quot;: null,
+          &quot;source_ref&quot;: {
+            &quot;contract&quot;: &quot;transaction_canonical&quot;,
+            &quot;slot_name&quot;: &quot;transaction&quot;
+          },
+          &quot;upstream_output_link_id&quot;: &quot;0cab6806-8b16-4852-bfe4-1bf0e9a71cad&quot;,
+          &quot;upstream_run_id&quot;: &quot;c9880bd4-31f3-410b-bb9f-dfd73c605a41&quot;
+        }
+      ],
+      &quot;output_link_id&quot;: &quot;2daef832-826b-477a-957e-bacdd896c159&quot;,
+      &quot;record_count&quot;: 4,
+      &quot;sink_type&quot;: null,
+      &quot;target_ref&quot;: {
+        &quot;content_hash&quot;: &quot;f46a619465d2b69694557909477b6f97f4b2c299e4846d7c3dff9d075db3580c&quot;,
+        &quot;path&quot;: &quot;s3://developer-example/canonical/transaction/2026-05-29.json&quot;,
+        &quot;version&quot;: 1
+      },
+      &quot;transform_version&quot;: &quot;transaction_canonical-v1&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;consumer_run_id&quot;: &quot;e8cd0648-a8ad-4041-9061-ed4a85bbd523&quot;,
+      &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;edge_type&quot;: &quot;raw_to_curated&quot;,
+      &quot;input_edges&quot;: [
+        {
+          &quot;edge_type&quot;: &quot;raw_to_curated&quot;,
+          &quot;input_edge_id&quot;: &quot;2b02ba97-db67-4f9a-b067-27918de8b15f&quot;,
+          &quot;input_slot&quot;: 0,
+          &quot;output_link_id&quot;: &quot;3f9e85aa-f7a0-4c07-b136-0fabe6ed8a46&quot;,
+          &quot;record_count&quot;: 3,
+          &quot;source_file_id&quot;: &quot;9ef54ff4-78a4-4152-a950-b9f8190d239a&quot;,
+          &quot;source_ref&quot;: {
+            &quot;format&quot;: &quot;json&quot;,
+            &quot;path&quot;: &quot;s3://developer-example/raw/customer/2026-05-29.json&quot;,
+            &quot;slot_name&quot;: &quot;raw&quot;
+          },
+          &quot;upstream_output_link_id&quot;: null,
+          &quot;upstream_run_id&quot;: null
+        }
+      ],
+      &quot;output_link_id&quot;: &quot;3f9e85aa-f7a0-4c07-b136-0fabe6ed8a46&quot;,
+      &quot;record_count&quot;: 3,
+      &quot;sink_type&quot;: null,
+      &quot;target_ref&quot;: {
+        &quot;content_hash&quot;: &quot;7e0a205b7eebdae4732bfef70aaf966c&quot;,
+        &quot;path&quot;: &quot;s3://developer-example/curated/customer/2026-05-29.json&quot;,
+        &quot;version&quot;: 1
+      },
+      &quot;transform_version&quot;: &quot;raw-json-ingest-v1&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;consumer_run_id&quot;: &quot;8aba0c49-2e9a-4b7a-8c13-ac641b75f71d&quot;,
+      &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;edge_type&quot;: &quot;canonical_to_sink&quot;,
+      &quot;input_edges&quot;: [
+        {
+          &quot;edge_type&quot;: &quot;canonical_to_sink&quot;,
+          &quot;input_edge_id&quot;: &quot;93d6ea09-b5ea-4511-a713-5bb2711239df&quot;,
+          &quot;input_slot&quot;: 0,
+          &quot;output_link_id&quot;: &quot;7e766613-5add-4f78-bda1-5be5ea065d9d&quot;,
+          &quot;record_count&quot;: 4,
+          &quot;source_file_id&quot;: null,
+          &quot;source_ref&quot;: {
+            &quot;slot_name&quot;: &quot;merged_customer_transaction&quot;,
+            &quot;target_table&quot;: &quot;ods.dev_customer_transaction_merge&quot;
+          },
+          &quot;upstream_output_link_id&quot;: &quot;1a43d90c-6090-47fa-939a-1c52aa40f512&quot;,
+          &quot;upstream_run_id&quot;: &quot;1ff8d93d-dc46-479e-afb3-0f203825cf65&quot;
+        }
+      ],
+      &quot;output_link_id&quot;: &quot;7e766613-5add-4f78-bda1-5be5ea065d9d&quot;,
+      &quot;record_count&quot;: 4,
+      &quot;sink_type&quot;: &quot;postgres&quot;,
+      &quot;target_ref&quot;: {
+        &quot;content_hash&quot;: &quot;97e85d0f12b8b379475c939b9a18ee22e5fb2e8f56c6df3c7466f65850c7c7f3&quot;,
+        &quot;path&quot;: &quot;postgres://ods/dev_customer_transaction_merge&quot;,
+        &quot;version&quot;: 1
+      },
+      &quot;transform_version&quot;: &quot;postgres_sink-v1&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;consumer_run_id&quot;: &quot;1e2a78b8-1bad-49a6-9ab5-158c4d0f1062&quot;,
+      &quot;created_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;edge_type&quot;: &quot;curated_to_canonical&quot;,
+      &quot;input_edges&quot;: [
+        {
+          &quot;edge_type&quot;: &quot;curated_to_canonical&quot;,
+          &quot;input_edge_id&quot;: &quot;1cd6a111-d9e5-4902-b2f9-90a5ed06fe44&quot;,
+          &quot;input_slot&quot;: 0,
+          &quot;output_link_id&quot;: &quot;cbdca4d5-f1f8-44fc-b3e2-9e956af7fc5d&quot;,
+          &quot;record_count&quot;: 3,
+          &quot;source_file_id&quot;: null,
+          &quot;source_ref&quot;: {
+            &quot;contract&quot;: &quot;customer_canonical&quot;,
+            &quot;slot_name&quot;: &quot;customer&quot;
+          },
+          &quot;upstream_output_link_id&quot;: &quot;3f9e85aa-f7a0-4c07-b136-0fabe6ed8a46&quot;,
+          &quot;upstream_run_id&quot;: &quot;e8cd0648-a8ad-4041-9061-ed4a85bbd523&quot;
+        }
+      ],
+      &quot;output_link_id&quot;: &quot;cbdca4d5-f1f8-44fc-b3e2-9e956af7fc5d&quot;,
+      &quot;record_count&quot;: 3,
+      &quot;sink_type&quot;: null,
+      &quot;target_ref&quot;: {
+        &quot;content_hash&quot;: &quot;1ad6343b872f2c3ac48093d0465be8f87ace0b4623c19d2064898b9872667102&quot;,
+        &quot;path&quot;: &quot;s3://developer-example/canonical/customer/2026-05-29.json&quot;,
+        &quot;version&quot;: 1
+      },
+      &quot;transform_version&quot;: &quot;customer_canonical-v1&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    }
+  ],
+  &quot;runs&quot;: [
+    {
+      &quot;business_date&quot;: &quot;2026-05-29&quot;,
+      &quot;dataset&quot;: &quot;customer&quot;,
+      &quot;domain&quot;: &quot;developer_example&quot;,
+      &quot;error&quot;: null,
+      &quot;file_id&quot;: null,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.976372+00:00&quot;,
+      &quot;orchestrator_dag_id&quot;: null,
+      &quot;orchestrator_map_index&quot;: null,
+      &quot;orchestrator_payload&quot;: {},
+      &quot;orchestrator_run_id&quot;: null,
+      &quot;orchestrator_task_id&quot;: null,
+      &quot;orchestrator_try_number&quot;: null,
+      &quot;orchestrator_type&quot;: null,
+      &quot;orchestrator_url&quot;: null,
+      &quot;pipeline_type&quot;: &quot;canonicalize&quot;,
+      &quot;record_count_in&quot;: null,
+      &quot;record_count_out&quot;: 3,
+      &quot;replay_of_run_id&quot;: null,
+      &quot;run_id&quot;: &quot;1e2a78b8-1bad-49a6-9ab5-158c4d0f1062&quot;,
+      &quot;stages&quot;: [
+        {
+          &quot;additional_info&quot;: {},
+          &quot;attempt&quot;: 1,
+          &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.970472+00:00&quot;,
+          &quot;metrics&quot;: {
+            &quot;contract&quot;: &quot;C:\\Users\\Holde\\development\\ods-api\\examples\\file_to_postgres_merge\\config\\customer_canonical.yml&quot;,
+            &quot;contract_hash&quot;: &quot;6a39cd02031c7d7bb62f1ba89da5393c8b3dea48fbef95307e0e0e7d856bba54&quot;
+          },
+          &quot;record_count_in&quot;: 3,
+          &quot;record_count_out&quot;: 3,
+          &quot;run_id&quot;: &quot;1e2a78b8-1bad-49a6-9ab5-158c4d0f1062&quot;,
+          &quot;stage&quot;: &quot;apply_canonical_contract&quot;,
+          &quot;stage_log_id&quot;: 4753,
+          &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+          &quot;status&quot;: &quot;succeeded&quot;
+        }
+      ],
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;,
+      &quot;trigger_type&quot;: &quot;manual&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;business_date&quot;: &quot;2026-05-29&quot;,
+      &quot;dataset&quot;: &quot;transaction&quot;,
+      &quot;domain&quot;: &quot;developer_example&quot;,
+      &quot;error&quot;: null,
+      &quot;file_id&quot;: null,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.984112+00:00&quot;,
+      &quot;orchestrator_dag_id&quot;: null,
+      &quot;orchestrator_map_index&quot;: null,
+      &quot;orchestrator_payload&quot;: {},
+      &quot;orchestrator_run_id&quot;: null,
+      &quot;orchestrator_task_id&quot;: null,
+      &quot;orchestrator_try_number&quot;: null,
+      &quot;orchestrator_type&quot;: null,
+      &quot;orchestrator_url&quot;: null,
+      &quot;pipeline_type&quot;: &quot;canonicalize&quot;,
+      &quot;record_count_in&quot;: null,
+      &quot;record_count_out&quot;: 4,
+      &quot;replay_of_run_id&quot;: null,
+      &quot;run_id&quot;: &quot;622c8463-9403-4d0e-9147-f96ebb9ae3ca&quot;,
+      &quot;stages&quot;: [
+        {
+          &quot;additional_info&quot;: {},
+          &quot;attempt&quot;: 1,
+          &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.97939+00:00&quot;,
+          &quot;metrics&quot;: {
+            &quot;contract&quot;: &quot;C:\\Users\\Holde\\development\\ods-api\\examples\\file_to_postgres_merge\\config\\transaction_canonical.yml&quot;,
+            &quot;contract_hash&quot;: &quot;2b27499e3dd53680854749fa18fa6d7da20c29210d99082027cc6f707ec85f8e&quot;
+          },
+          &quot;record_count_in&quot;: 4,
+          &quot;record_count_out&quot;: 4,
+          &quot;run_id&quot;: &quot;622c8463-9403-4d0e-9147-f96ebb9ae3ca&quot;,
+          &quot;stage&quot;: &quot;apply_canonical_contract&quot;,
+          &quot;stage_log_id&quot;: 4754,
+          &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+          &quot;status&quot;: &quot;succeeded&quot;
+        }
+      ],
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;,
+      &quot;trigger_type&quot;: &quot;manual&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;business_date&quot;: &quot;2026-05-29&quot;,
+      &quot;dataset&quot;: &quot;customer&quot;,
+      &quot;domain&quot;: &quot;developer_example&quot;,
+      &quot;error&quot;: null,
+      &quot;file_id&quot;: &quot;9ef54ff4-78a4-4152-a950-b9f8190d239a&quot;,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.952768+00:00&quot;,
+      &quot;orchestrator_dag_id&quot;: null,
+      &quot;orchestrator_map_index&quot;: null,
+      &quot;orchestrator_payload&quot;: {},
+      &quot;orchestrator_run_id&quot;: null,
+      &quot;orchestrator_task_id&quot;: null,
+      &quot;orchestrator_try_number&quot;: null,
+      &quot;orchestrator_type&quot;: null,
+      &quot;orchestrator_url&quot;: null,
+      &quot;pipeline_type&quot;: &quot;ingest&quot;,
+      &quot;record_count_in&quot;: null,
+      &quot;record_count_out&quot;: 3,
+      &quot;replay_of_run_id&quot;: null,
+      &quot;run_id&quot;: &quot;e8cd0648-a8ad-4041-9061-ed4a85bbd523&quot;,
+      &quot;stages&quot;: [
+        {
+          &quot;additional_info&quot;: {},
+          &quot;attempt&quot;: 1,
+          &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.935053+00:00&quot;,
+          &quot;metrics&quot;: {
+            &quot;example&quot;: true,
+            &quot;raw_path&quot;: &quot;s3://developer-example/raw/customer/2026-05-29.json&quot;
+          },
+          &quot;record_count_in&quot;: 3,
+          &quot;record_count_out&quot;: 3,
+          &quot;run_id&quot;: &quot;e8cd0648-a8ad-4041-9061-ed4a85bbd523&quot;,
+          &quot;stage&quot;: &quot;read_raw_file&quot;,
+          &quot;stage_log_id&quot;: 4751,
+          &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+          &quot;status&quot;: &quot;succeeded&quot;
+        }
+      ],
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;,
+      &quot;trigger_type&quot;: &quot;manual&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;business_date&quot;: &quot;2026-05-29&quot;,
+      &quot;dataset&quot;: &quot;transaction&quot;,
+      &quot;domain&quot;: &quot;developer_example&quot;,
+      &quot;error&quot;: null,
+      &quot;file_id&quot;: &quot;b68795af-a180-4980-a829-fbefbbd9c5d4&quot;,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.966445+00:00&quot;,
+      &quot;orchestrator_dag_id&quot;: null,
+      &quot;orchestrator_map_index&quot;: null,
+      &quot;orchestrator_payload&quot;: {},
+      &quot;orchestrator_run_id&quot;: null,
+      &quot;orchestrator_task_id&quot;: null,
+      &quot;orchestrator_try_number&quot;: null,
+      &quot;orchestrator_type&quot;: null,
+      &quot;orchestrator_url&quot;: null,
+      &quot;pipeline_type&quot;: &quot;ingest&quot;,
+      &quot;record_count_in&quot;: null,
+      &quot;record_count_out&quot;: 4,
+      &quot;replay_of_run_id&quot;: null,
+      &quot;run_id&quot;: &quot;c9880bd4-31f3-410b-bb9f-dfd73c605a41&quot;,
+      &quot;stages&quot;: [
+        {
+          &quot;additional_info&quot;: {},
+          &quot;attempt&quot;: 1,
+          &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.960159+00:00&quot;,
+          &quot;metrics&quot;: {
+            &quot;example&quot;: true,
+            &quot;raw_path&quot;: &quot;s3://developer-example/raw/transaction/2026-05-29.json&quot;
+          },
+          &quot;record_count_in&quot;: 4,
+          &quot;record_count_out&quot;: 4,
+          &quot;run_id&quot;: &quot;c9880bd4-31f3-410b-bb9f-dfd73c605a41&quot;,
+          &quot;stage&quot;: &quot;read_raw_file&quot;,
+          &quot;stage_log_id&quot;: 4752,
+          &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+          &quot;status&quot;: &quot;succeeded&quot;
+        }
+      ],
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;,
+      &quot;trigger_type&quot;: &quot;manual&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;business_date&quot;: &quot;2026-05-29&quot;,
+      &quot;dataset&quot;: &quot;dev_customer_transaction_merge&quot;,
+      &quot;domain&quot;: &quot;developer_example&quot;,
+      &quot;error&quot;: null,
+      &quot;file_id&quot;: null,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.992006+00:00&quot;,
+      &quot;orchestrator_dag_id&quot;: null,
+      &quot;orchestrator_map_index&quot;: null,
+      &quot;orchestrator_payload&quot;: {},
+      &quot;orchestrator_run_id&quot;: null,
+      &quot;orchestrator_task_id&quot;: null,
+      &quot;orchestrator_try_number&quot;: null,
+      &quot;orchestrator_type&quot;: null,
+      &quot;orchestrator_url&quot;: null,
+      &quot;pipeline_type&quot;: &quot;merge&quot;,
+      &quot;record_count_in&quot;: null,
+      &quot;record_count_out&quot;: 4,
+      &quot;replay_of_run_id&quot;: null,
+      &quot;run_id&quot;: &quot;1ff8d93d-dc46-479e-afb3-0f203825cf65&quot;,
+      &quot;stages&quot;: [
+        {
+          &quot;additional_info&quot;: {},
+          &quot;attempt&quot;: 1,
+          &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.986536+00:00&quot;,
+          &quot;metrics&quot;: {
+            &quot;contract&quot;: &quot;C:\\Users\\Holde\\development\\ods-api\\examples\\file_to_postgres_merge\\config\\customer_transaction_merge.yml&quot;,
+            &quot;join_key&quot;: &quot;customer_id&quot;
+          },
+          &quot;record_count_in&quot;: 7,
+          &quot;record_count_out&quot;: 4,
+          &quot;run_id&quot;: &quot;1ff8d93d-dc46-479e-afb3-0f203825cf65&quot;,
+          &quot;stage&quot;: &quot;merge_customer_transaction&quot;,
+          &quot;stage_log_id&quot;: 4755,
+          &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+          &quot;status&quot;: &quot;succeeded&quot;
+        }
+      ],
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;,
+      &quot;trigger_type&quot;: &quot;manual&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;business_date&quot;: &quot;2026-05-29&quot;,
+      &quot;dataset&quot;: &quot;dev_customer_transaction_merge&quot;,
+      &quot;domain&quot;: &quot;developer_example&quot;,
+      &quot;error&quot;: null,
+      &quot;file_id&quot;: null,
+      &quot;finished_at&quot;: &quot;2026-06-08T09:42:45.032037+00:00&quot;,
+      &quot;orchestrator_dag_id&quot;: null,
+      &quot;orchestrator_map_index&quot;: null,
+      &quot;orchestrator_payload&quot;: {},
+      &quot;orchestrator_run_id&quot;: null,
+      &quot;orchestrator_task_id&quot;: null,
+      &quot;orchestrator_try_number&quot;: null,
+      &quot;orchestrator_type&quot;: null,
+      &quot;orchestrator_url&quot;: null,
+      &quot;pipeline_type&quot;: &quot;sink&quot;,
+      &quot;record_count_in&quot;: null,
+      &quot;record_count_out&quot;: 4,
+      &quot;replay_of_run_id&quot;: null,
+      &quot;run_id&quot;: &quot;8aba0c49-2e9a-4b7a-8c13-ac641b75f71d&quot;,
+      &quot;stages&quot;: [
+        {
+          &quot;additional_info&quot;: {},
+          &quot;attempt&quot;: 1,
+          &quot;finished_at&quot;: &quot;2026-06-08T09:42:44.998208+00:00&quot;,
+          &quot;metrics&quot;: {
+            &quot;contract&quot;: &quot;C:\\Users\\Holde\\development\\ods-api\\examples\\file_to_postgres_merge\\config\\postgres_sink.yml&quot;,
+            &quot;target_table&quot;: &quot;ods.dev_customer_transaction_merge&quot;
+          },
+          &quot;record_count_in&quot;: 4,
+          &quot;record_count_out&quot;: 4,
+          &quot;run_id&quot;: &quot;8aba0c49-2e9a-4b7a-8c13-ac641b75f71d&quot;,
+          &quot;stage&quot;: &quot;write_postgres_sink&quot;,
+          &quot;stage_log_id&quot;: 4756,
+          &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+          &quot;status&quot;: &quot;succeeded&quot;
+        }
+      ],
+      &quot;started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+      &quot;status&quot;: &quot;succeeded&quot;,
+      &quot;trigger_type&quot;: &quot;manual&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    }
+  ],
+  &quot;target_visibility&quot;: [
+    {
+      &quot;activated_at&quot;: &quot;2026-06-08T09:42:45.037056+00:00&quot;,
+      &quot;business_date&quot;: &quot;2026-05-29&quot;,
+      &quot;created_at&quot;: &quot;2026-06-08T09:42:45.037056+00:00&quot;,
+      &quot;dataset&quot;: &quot;dev_customer_transaction_merge&quot;,
+      &quot;deactivated_at&quot;: null,
+      &quot;domain&quot;: &quot;developer_example&quot;,
+      &quot;file_id&quot;: null,
+      &quot;output_link_id&quot;: &quot;7e766613-5add-4f78-bda1-5be5ea065d9d&quot;,
+      &quot;producer_run_id&quot;: &quot;8aba0c49-2e9a-4b7a-8c13-ac641b75f71d&quot;,
+      &quot;reason&quot;: &quot;developer skeleton example&quot;,
+      &quot;replacement_key&quot;: &quot;T100&quot;,
+      &quot;replacement_scope&quot;: &quot;business_key&quot;,
+      &quot;sink_type&quot;: &quot;postgres&quot;,
+      &quot;status&quot;: &quot;Y&quot;,
+      &quot;superseded_by&quot;: null,
+      &quot;target_name&quot;: &quot;ods.dev_customer_transaction_merge&quot;,
+      &quot;visibility_id&quot;: &quot;361cdd6e-657f-4fb4-8a7e-83116e9651df&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;activated_at&quot;: &quot;2026-06-08T09:42:45.041716+00:00&quot;,
+      &quot;business_date&quot;: &quot;2026-05-29&quot;,
+      &quot;created_at&quot;: &quot;2026-06-08T09:42:45.041716+00:00&quot;,
+      &quot;dataset&quot;: &quot;dev_customer_transaction_merge&quot;,
+      &quot;deactivated_at&quot;: null,
+      &quot;domain&quot;: &quot;developer_example&quot;,
+      &quot;file_id&quot;: null,
+      &quot;output_link_id&quot;: &quot;7e766613-5add-4f78-bda1-5be5ea065d9d&quot;,
+      &quot;producer_run_id&quot;: &quot;8aba0c49-2e9a-4b7a-8c13-ac641b75f71d&quot;,
+      &quot;reason&quot;: &quot;developer skeleton example&quot;,
+      &quot;replacement_key&quot;: &quot;T101&quot;,
+      &quot;replacement_scope&quot;: &quot;business_key&quot;,
+      &quot;sink_type&quot;: &quot;postgres&quot;,
+      &quot;status&quot;: &quot;Y&quot;,
+      &quot;superseded_by&quot;: null,
+      &quot;target_name&quot;: &quot;ods.dev_customer_transaction_merge&quot;,
+      &quot;visibility_id&quot;: &quot;fcb94668-35dc-4c36-8a96-af92c2e547b8&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;activated_at&quot;: &quot;2026-06-08T09:42:45.043074+00:00&quot;,
+      &quot;business_date&quot;: &quot;2026-05-29&quot;,
+      &quot;created_at&quot;: &quot;2026-06-08T09:42:45.043074+00:00&quot;,
+      &quot;dataset&quot;: &quot;dev_customer_transaction_merge&quot;,
+      &quot;deactivated_at&quot;: null,
+      &quot;domain&quot;: &quot;developer_example&quot;,
+      &quot;file_id&quot;: null,
+      &quot;output_link_id&quot;: &quot;7e766613-5add-4f78-bda1-5be5ea065d9d&quot;,
+      &quot;producer_run_id&quot;: &quot;8aba0c49-2e9a-4b7a-8c13-ac641b75f71d&quot;,
+      &quot;reason&quot;: &quot;developer skeleton example&quot;,
+      &quot;replacement_key&quot;: &quot;T102&quot;,
+      &quot;replacement_scope&quot;: &quot;business_key&quot;,
+      &quot;sink_type&quot;: &quot;postgres&quot;,
+      &quot;status&quot;: &quot;Y&quot;,
+      &quot;superseded_by&quot;: null,
+      &quot;target_name&quot;: &quot;ods.dev_customer_transaction_merge&quot;,
+      &quot;visibility_id&quot;: &quot;fb15c030-9f22-4fc6-8bb9-74c2132166db&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    },
+    {
+      &quot;activated_at&quot;: &quot;2026-06-08T09:42:45.044414+00:00&quot;,
+      &quot;business_date&quot;: &quot;2026-05-29&quot;,
+      &quot;created_at&quot;: &quot;2026-06-08T09:42:45.044414+00:00&quot;,
+      &quot;dataset&quot;: &quot;dev_customer_transaction_merge&quot;,
+      &quot;deactivated_at&quot;: null,
+      &quot;domain&quot;: &quot;developer_example&quot;,
+      &quot;file_id&quot;: null,
+      &quot;output_link_id&quot;: &quot;7e766613-5add-4f78-bda1-5be5ea065d9d&quot;,
+      &quot;producer_run_id&quot;: &quot;8aba0c49-2e9a-4b7a-8c13-ac641b75f71d&quot;,
+      &quot;reason&quot;: &quot;developer skeleton example&quot;,
+      &quot;replacement_key&quot;: &quot;T103&quot;,
+      &quot;replacement_scope&quot;: &quot;business_key&quot;,
+      &quot;sink_type&quot;: &quot;postgres&quot;,
+      &quot;status&quot;: &quot;Y&quot;,
+      &quot;superseded_by&quot;: null,
+      &quot;target_name&quot;: &quot;ods.dev_customer_transaction_merge&quot;,
+      &quot;visibility_id&quot;: &quot;d7d6b8fd-b039-4dd6-94a7-7f89c970075c&quot;,
+      &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+    }
+  ],
+  &quot;workflow&quot;: {
+    &quot;business_date&quot;: &quot;2026-05-29&quot;,
+    &quot;datasets&quot;: [
+      &quot;customer&quot;,
+      &quot;dev_customer_transaction_merge&quot;,
+      &quot;transaction&quot;
+    ],
+    &quot;domain&quot;: &quot;developer_example&quot;,
+    &quot;failed_count&quot;: 0,
+    &quot;first_started_at&quot;: &quot;2026-06-08T09:42:44.867364+00:00&quot;,
+    &quot;has_replay&quot;: false,
+    &quot;input_count&quot;: 7,
+    &quot;last_finished_at&quot;: &quot;2026-06-08T09:42:45.032037+00:00&quot;,
+    &quot;orchestrator_dag_id&quot;: null,
+    &quot;orchestrator_run_id&quot;: null,
+    &quot;orchestrator_type&quot;: null,
+    &quot;output_count&quot;: 6,
+    &quot;pipeline_types&quot;: [
+      &quot;canonicalize&quot;,
+      &quot;ingest&quot;,
+      &quot;merge&quot;,
+      &quot;sink&quot;
+    ],
+    &quot;run_count&quot;: 6,
+    &quot;running_count&quot;: 0,
+    &quot;stage_count&quot;: 6,
+    &quot;succeeded_count&quot;: 6,
+    &quot;target_visibility_count&quot;: 4,
+    &quot;trigger_type&quot;: &quot;manual&quot;,
+    &quot;workflow_run_id&quot;: &quot;dev-file-postgres-merge-3030af8f-e78c-414d-801e-6b40daab3545&quot;
+  }
+}</pre>
+    </details>
+  </main>
+</body>
+</html>

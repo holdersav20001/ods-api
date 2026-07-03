@@ -261,3 +261,5 @@ defect — `cp.developer_diagnostics` flags it as `dlq_row_missing_trace_context
 
 See also `docs/reference/control-plane-write-contract.md` (write side) and
 `docs/reference/refeed-replacement-policy.md` (refeed/replay semantics).
+For API equivalents, see `docs/reference/api-usage.md`. For a shorter
+task-oriented SQL guide, see `docs/reference/control-functions-usage.md`.
